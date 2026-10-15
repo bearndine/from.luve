@@ -1,0 +1,145 @@
+(function () {
+  const B = window.LUVE, P = window.PRODUCTS, C = window.CATS;
+  const page = document.body.dataset.page;
+  const qs = new URLSearchParams(location.search);
+  const rp = n => n == null ? "Ask via WhatsApp" : "Rp " + n.toLocaleString("en-US");
+  const wa = text => `https://wa.me/${B.wa}?text=${encodeURIComponent(text)}`;
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const svg = (d, extra = "") => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+  const I = {
+    search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+    chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12.5 11h.01M16 11h.01"/>'),
+    ig: svg('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.8 7.2h.01"/>'),
+    tt: svg('<path d="M14 4v10.2a3.4 3.4 0 1 1-3.4-3.4M14 4c.4 2.4 2 3.9 4.4 4.1"/>'),
+    mail: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>'),
+    menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>', 'width="26" height="26"')
+  };
+
+  /* ---------- header & footer ---------- */
+  const catKey = qs.get("cat");
+  const nav = [
+    ["Home", "index.html", page === "index"],
+    ["Catalog", "catalog.html", page === "catalog" && !catKey],
+    ["Keychains", "catalog.html?cat=keychain", page === "catalog" && catKey === "keychain"],
+    ["Bracelet", "catalog.html?cat=bracelet", page === "catalog" && catKey === "bracelet"],
+    ["Stiker", "catalog.html?cat=sticker", page === "catalog" && catKey === "sticker"],
+    ["About", "about.html", page === "about"],
+    ["FAQ", "faq.html", page === "faq"],
+    ["Contact", "contact.html", page === "contact"]
+  ];
+  const searchForm = cls => `<form class="search ${cls}" action="catalog.html" role="search">${I.search}<input type="search" name="q" placeholder="Search products" aria-label="Search products" value="${esc(qs.get("q") || "")}"></form>`;
+  $("#site-header").outerHTML = `
+  <div class="announce">Order via WhatsApp. Shipping across Indonesia.</div>
+  <header class="site-header">
+    <div class="wrap top">
+      ${searchForm("")}
+      <a class="logo" href="index.html" aria-label="${B.brand} home">${B.logo ? `<img src="${B.logo}" alt="${B.brand}" style="height:44px;width:auto">` : B.brand}</a>
+      <div class="icons">
+        <a class="ig" href="${B.instagram}" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a>
+        <a href="${wa(`Hi ${B.brand}! I have a question about your products.`)}" target="_blank" rel="noopener" aria-label="Chat WhatsApp">${I.chat}</a>
+      </div>
+      <button class="burger" aria-label="Menu" aria-expanded="false" style="grid-column:1;grid-row:1">${I.menu}</button>
+    </div>
+    <nav class="wrap nav" aria-label="Main menu">${nav.map(n => `<a href="${n[1]}" class="${n[2] ? "on" : ""}">${n[0]}</a>`).join("")}${searchForm("nav-search")}</nav>
+  </header>
+  <div class="infobar">Your favorite cute accessories, just click and order via WhatsApp</div>`;
+  $(".burger").onclick = e => { const o = $(".nav").classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", o); };
+
+  $("#site-footer").outerHTML = `
+  <footer class="site-footer"><div class="wrap">
+    <div class="cols">
+      <div><h4>Help</h4><ul><li><a href="contact.html">Contact Us</a></li><li><a href="faq.html">FAQ</a></li><li><a href="index.html#cara-order">How to Order</a></li></ul></div>
+      <div><h4>About ${B.brand}</h4><ul><li><a href="about.html">Our Story</a></li><li><a href="catalog.html">All Products</a></li></ul></div>
+      <div><h4>Shop</h4><ul>${Object.entries(C).map(([k, c]) => `<li><a href="catalog.html?cat=${k}">${c.label}</a></li>`).join("")}</ul></div>
+      <div><h4>Latest news</h4><p>Get new product updates straight on WhatsApp.</p>
+        <a class="btn" href="${wa(`Hi ${B.brand}! I would like to get updates on new products.`)}" target="_blank" rel="noopener">Chat Now</a>
+        <div class="social"><a href="${B.instagram}" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="${B.tiktok}" target="_blank" rel="noopener" aria-label="TikTok">${I.tt}</a></div></div>
+    </div>
+    <p class="copy">Copyright ${new Date().getFullYear()} ${B.brand}</p>
+  </div></footer>
+  <a class="wa-float" href="${wa(`Hi ${B.brand}! I have a question about your products.`)}" target="_blank" rel="noopener" aria-label="Chat WhatsApp">${I.chat}</a>`;
+
+  /* ---------- product card ---------- */
+  const card = p => `
+    <a class="card" href="product.html?id=${p.id}">
+      <div class="card-img"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy">${p.tag ? `<span class="badge">${esc(p.tag)}</span>` : ""}</div>
+      <h3>${esc(p.name)}</h3><div class="price">${rp(p.price)}</div>
+    </a>`;
+  const byCat = k => P.filter(p => p.cat === k);
+
+  /* ---------- HOME ---------- */
+  if (page === "index") {
+    $("#new").innerHTML = P.filter(p => p.featured).slice(0, 5).map(card).join("");
+    for (const k of Object.keys(C)) $("#row-" + k).innerHTML = byCat(k).slice(0, 4).map(card).join("");
+    const first = k => byCat(k)[0].img;
+    $("#tiles").innerHTML = [
+      ["keychain", first("keychain"), "Keychains & Lainnya", "catalog.html?cat=keychain"],
+      ["bracelet", first("bracelet"), "Bracelet & Lainnya", "catalog.html?cat=bracelet"],
+      ["sticker", first("sticker"), "Stiker & Lainnya", "catalog.html?cat=sticker"]
+    ].map(t => `<a class="tile" href="${t[3]}"><div class="pic"><img src="${t[1]}" alt="" loading="lazy"></div><span>${t[2]}</span></a>`).join("");
+    const m = `<span>Order via WhatsApp!</span><a class="btn" href="catalog.html">Shop Now</a><span>New products every week!</span><a class="btn" href="catalog.html">Shop Now</a>`;
+    $("#marquee").innerHTML = `<div class="track">${m}${m}${m}${m}</div>`;
+  }
+
+  /* ---------- CATALOG ---------- */
+  if (page === "catalog") {
+    let cat = C[qs.get("cat")] ? qs.get("cat") : "all", term = (qs.get("q") || "").trim().toLowerCase(), sort = "default";
+    const chips = $("#chips"), grid = $("#grid");
+    const draw = () => {
+      chips.innerHTML = [["all", "All"], ...Object.entries(C).map(([k, c]) => [k, c.label])]
+        .map(([k, l]) => `<button class="chip ${cat === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
+      let list = P.filter(p => (cat === "all" || p.cat === cat) && (p.name + " " + p.desc).toLowerCase().includes(term));
+      $("#note").textContent = term ? `${list.length} results for "${qs.get("q")}"` : `${list.length} products`;
+      grid.innerHTML = list.length ? list.map(card).join("") : `<p class="empty">Oops, nothing matches yet.</p>`;
+    };
+    chips.onclick = e => { const b = e.target.closest("button"); if (b) { cat = b.dataset.k; draw(); } };
+    draw();
+  }
+
+  /* ---------- PRODUCT DETAIL ---------- */
+  if (page === "product") {
+    const p = P.find(x => x.id === qs.get("id")) || P[0];
+    document.title = `${p.name} | ${B.brand}`;
+    let variant = p.variants[0], qty = 1;
+    $("#crumb").innerHTML = `<a href="index.html">Home</a> / <a href="catalog.html">Catalog</a> / <a href="catalog.html?cat=${p.cat}">${C[p.cat].label}</a> / ${esc(p.name)}`;
+    const render = () => {
+      const total = p.price == null ? null : p.price * qty;
+      const msg = `Hi ${B.brand}! I would like to order:\n\n- ${p.name} (${variant}) x${qty}\n${total == null ? "" : "Total: " + rp(total) + "\n"}\nName:\nShipping address:`;
+      $("#pd").innerHTML = `
+        <div class="pd-img"><img src="${p.img}" alt="${esc(p.name)}"></div>
+        <div class="pd-info">
+          <span class="chip">${C[p.cat].label}</span>${p.tag ? ` <span class="chip pink">${esc(p.tag)}</span>` : ""}
+          <h1>${esc(p.name)}</h1>
+          <div class="price">${rp(p.price)}</div>
+          <p class="desc">${esc(p.desc)}</p>
+          <div class="field"><span class="lbl">Option</span><div class="chips">${p.variants.map(v => `<button class="chip ${v === variant ? "on" : ""}" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div></div>
+          <div class="field"><span class="lbl">Quantity</span><div class="qty"><button data-q="-1" aria-label="Decrease">&minus;</button><span>${qty}</span><button data-q="1" aria-label="Increase">+</button></div></div>
+          ${total == null ? "" : `<div class="total"><span>Total</span><b>${rp(total)}</b></div>`}
+          <a class="btn wa big" href="${wa(msg)}" target="_blank" rel="noopener">Order via WhatsApp</a>
+          <ul class="perks"><li>Processed through WhatsApp chat</li><li>Packed neatly and sweetly</li></ul>
+        </div>`;
+    };
+    $("#pd").onclick = e => {
+      const v = e.target.closest("[data-v]"), q = e.target.closest("[data-q]");
+      if (v) variant = v.dataset.v;
+      if (q) qty = Math.max(1, Math.min(99, qty + +q.dataset.q));
+      if (v || q) render();
+    };
+    render();
+    $("#related").innerHTML = P.filter(x => x.cat === p.cat && x.id !== p.id).concat(P.filter(x => x.cat !== p.cat)).slice(0, 4).map(card).join("");
+  }
+
+  /* ---------- CONTACT ---------- */
+  if (page === "contact") {
+    $("#links").innerHTML = `
+      <a href="${wa(`Hi ${B.brand}!`)}" target="_blank" rel="noopener">${I.chat}<span>WhatsApp <small>(fastest reply)</small></span></a>
+      <a href="${B.instagram}" target="_blank" rel="noopener">${I.ig}<span>Instagram</span></a>
+      <a href="${B.tiktok}" target="_blank" rel="noopener">${I.tt}<span>TikTok</span></a>`;
+    $("#cform").onsubmit = e => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      window.open(wa(`Hi ${B.brand}!\nName: ${f.get("name")}\nTopic: ${f.get("topic")}\n\n${f.get("msg")}`), "_blank");
+    };
+  }
+})();
