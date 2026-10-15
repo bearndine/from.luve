@@ -240,3 +240,12 @@ details .ans{padding:4px 22px 20px}
 }
 
 .pd .desc{white-space:pre-line;font-family:var(--font-body)}
+
+.thumbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.thumbs button{width:64px;height:64px;border-radius:12px;border:3px solid transparent;padding:0;overflow:hidden;background:var(--blue);cursor:pointer}
+.thumbs button.on{border-color:var(--pink-logo)}
+.thumbs img{width:100%;height:100%;aspect-ratio:auto;border-radius:0;object-fit:cover}
+.btn.soldout{background:#cfc1cc;color:#fff;cursor:not-allowed;width:100%}
+.btn.soldout:hover{background:#cfc1cc;transform:none}
+details .ans{white-space:pre-line}
+.social{flex-wrap:wrap}

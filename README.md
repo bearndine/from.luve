@@ -8,3 +8,5 @@ Static HTML/CSS/JS, ready for Vercel (no build command).
 | About, FAQ, Contact text | the `.html` files |
 | Header, footer, WhatsApp messages | `js/main.js` |
 | Colors, fonts | `css/style.css` (`:root`) |
+
+**Admin page:** `/admin` (see `ADMIN-SETUP.md`). Products, categories, FAQ, WhatsApp number and top bars are now edited there; `js/products.js` is only a fallback.
