@@ -23,7 +23,7 @@
     ["Catalog", "catalog.html", page === "catalog" && !catKey],
     ["Keychains", "catalog.html?cat=keychain", page === "catalog" && catKey === "keychain"],
     ["Bracelet", "catalog.html?cat=bracelet", page === "catalog" && catKey === "bracelet"],
-    ["Stiker", "catalog.html?cat=sticker", page === "catalog" && catKey === "sticker"],
+    ["Sticker", "catalog.html?cat=sticker", page === "catalog" && catKey === "sticker"],
     ["About", "about.html", page === "about"],
     ["FAQ", "faq.html", page === "faq"],
     ["Contact", "contact.html", page === "contact"]
@@ -74,9 +74,9 @@
     for (const k of Object.keys(C)) $("#row-" + k).innerHTML = byCat(k).slice(0, 4).map(card).join("");
     const first = k => byCat(k)[0].img;
     $("#tiles").innerHTML = [
-      ["keychain", first("keychain"), "Keychains & Lainnya", "catalog.html?cat=keychain"],
-      ["bracelet", first("bracelet"), "Bracelet & Lainnya", "catalog.html?cat=bracelet"],
-      ["sticker", first("sticker"), "Stiker & Lainnya", "catalog.html?cat=sticker"]
+      ["keychain", first("keychain"), "Keychains & Others", "catalog.html?cat=keychain"],
+      ["bracelet", first("bracelet"), "Bracelet & Others", "catalog.html?cat=bracelet"],
+      ["sticker", first("sticker"), "Stiker & Others", "catalog.html?cat=sticker"]
     ].map(t => `<a class="tile" href="${t[3]}"><div class="pic"><img src="${t[1]}" alt="" loading="lazy"></div><span>${t[2]}</span></a>`).join("");
     const m = `<span>Order via WhatsApp!</span><a class="btn" href="catalog.html">Shop Now</a><span>New products every week!</span><a class="btn" href="catalog.html">Shop Now</a>`;
     $("#marquee").innerHTML = `<div class="track">${m}${m}${m}${m}</div>`;
