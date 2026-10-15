@@ -7,5 +7,5 @@ window.LUVE = {
   logo: "assets/luve-logo.png",
   /* Supabase: Project URL + Publishable key (sb_publishable_...) or the old anon key. Never paste a secret / service_role key here. */
   supabaseUrl: "https://ayjnlarvoipssbkdxele.supabase.co",
-  supabaseKey: "sb_secret_nsHyDt3LuS4NIUioQ1qIfg_6vrseYHV"
+  supabaseKey: "sb_publishable_bdfwT9zRF7LU_KSM1GvPKQ_4pn7RlEk"
 };
