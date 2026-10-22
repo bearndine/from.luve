@@ -11,5 +11,4 @@ create policy "admin all social_links" on social_links for all to authenticated 
 
 insert into social_links (label,url,sort_order) values
 ('Instagram','https://instagram.com/from.luve',10),
-('TikTok','https://tiktok.com/@from.luve',20),
-('Threads','https://www.threads.com/@from.luve',30);
+('TikTok','https://tiktok.com/@from.luve',20);
