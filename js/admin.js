@@ -212,8 +212,8 @@ const setView = () => `<div class="vh"><h1>Settings</h1></div><form class="panel
   <p class="hint" style="margin-top:10px">Add any link: Instagram, TikTok, Threads, YouTube, Shopee, or anything else. The icon is picked from the name or link, and links show in the header, footer and Contact page.</p>`;
 function socForm(s) {
   sheet(s ? "Edit link" : "New social link", `
-    <div class="field"><label>Name</label><input name="label" required maxlength="30" placeholder="Threads" value="${esc(s && s.label)}"></div>
-    <div class="field"><label>Link</label><input name="url" required inputmode="url" autocapitalize="off" placeholder="https://www.threads.net/@from.luve" value="${esc(s && s.url)}"></div>`,
+    <div class="field"><label>Name</label><input name="label" required maxlength="30" placeholder="Website" value="${esc(s && s.label)}"></div>
+    <div class="field"><label>Link</label><input name="url" required inputmode="url" autocapitalize="off" placeholder="Link" value="${esc(s && s.url)}"></div>`,
   async d => {
     const f = new FormData($("form", d)), label = f.get("label").trim(); let url = f.get("url").trim();
     if (!label || !url) throw new Error("Please fill in both fields.");
