@@ -69,17 +69,17 @@
   <p style="font-size:16px;line-height:1;margin:0;"> Through our cute and colorful keychains, bracelets, and stickers, we aim to make mental health awareness feel more approachable and bring messages of self love, comfort, and positivity into everyday life.</p>
 </div>
     <div class="cols">
-      <div><h4>Help</h4><ul><li><a href="contact.html">Contact Us</a></li><li><a href="faq.html">FAQ</a></li><li><a href="index.html#cara-order">How to Order</a></li></ul></div>
-      <div><h4>About ${B.brand}</h4><ul><li><a href="about.html">Our Story</a></li><li><a href="catalog.html">All Products</a></li></ul></div>
-      <div><h4>Shop</h4><ul>${Object.entries(C).map(([k, c]) => `<li><a href="catalog.html?cat=${encodeURIComponent(k)}">${esc(c.label)}</a></li>`).join("")}</ul></div>
-      <div><h4>Latest news</h4><p>Get new product updates straight on WhatsApp.</p>
+      <div><h4 style="font-size:1.1rem;-webkit-text-stroke:.7px currentColor">Help</h4><ul><li><a href="contact.html">Contact Us</a></li><li><a href="faq.html">FAQ</a></li><li><a href="index.html#cara-order">How to Order</a></li></ul></div>
+      <div><h4 style="font-size:1.1rem;-webkit-text-stroke:.7px currentColor">About ${B.brand}</h4><ul><li><a href="about.html">Our Story</a></li><li><a href="catalog.html">All Products</a></li></ul></div>
+      <div><h4 style="font-size:1.1rem;-webkit-text-stroke:.7px currentColor">Shop</h4><ul>${Object.entries(C).map(([k, c]) => `<li><a href="catalog.html?cat=${encodeURIComponent(k)}">${esc(c.label)}</a></li>`).join("")}</ul></div>
+      <div><h4 style="font-size:1.1rem;-webkit-text-stroke:.7px currentColor">Latest news</h4><p>Get new product updates straight on WhatsApp.</p>
         <a class="btn" href="${wa(`Hi ${B.brand}! I would like to get updates on new products.`)}" target="_blank" rel="noopener">Chat Now</a>
         <div class="social">${socials.map(s => socialLink(s)).join("")}</div></div>
     </div>
     <p class="copy">Copyright ${new Date().getFullYear()} ${B.brand}</p>
   </div></footer>
   <a class="wa-float" href="${wa(`Hi ${B.brand}! I have a question about your products.`)}" target="_blank" rel="noopener" aria-label="Chat WhatsApp">${I.chat}</a>`;
-
+  
   /* ---------- product card ---------- */
   const card = p => `
     <a class="card" href="product.html?id=${p.id}">
