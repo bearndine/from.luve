@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fromluveaccessories.vercel.app/sitemap.xml
+Sitemap: https://www.fromluveaccessories.com/sitemap.xml
