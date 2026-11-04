@@ -207,7 +207,7 @@ details .ans{padding:4px 22px 20px}
 /* ---------- jerky-cute motion (2 frames) ---------- */
 @keyframes wiggle{0%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 @keyframes bobx{0%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
 /* ---------- responsive (basic) ---------- */
 @media (max-width:1000px){
   .grid,.grid.g5,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
