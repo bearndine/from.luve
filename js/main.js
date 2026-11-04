@@ -63,6 +63,11 @@
 
   $("#site-footer").outerHTML = `
    <footer class="site-footer"><div class="wrap">
+   <div id="footer-about" class="wrap" style="padding:0 0 24px;margin-top:-20px;color:#fff;border-bottom:1px solid rgba(255,255,255,.35);margin-bottom:24px;">
+  <h2 style="color:#fff;font-size:32px;margin:0 0 18px;">A Little World Full of Color</h2>
+  <p style="font-size:16px;line-height:1;margin:0 0 12px;">from.luve started from one simple idea: a small accessory can make your day feel a little happier. We sell cute keychains, bracelets, and stickers that are easy to mix and match.</p>
+  <p style="font-size:16px;line-height:1;margin:0;">Every piece is chosen to look sweet, feel comfortable, and fit right in your pocket.</p>
+</div>
     <div class="cols">
       <div><h4>Help</h4><ul><li><a href="contact.html">Contact Us</a></li><li><a href="faq.html">FAQ</a></li><li><a href="index.html#cara-order">How to Order</a></li></ul></div>
       <div><h4>About ${B.brand}</h4><ul><li><a href="about.html">Our Story</a></li><li><a href="catalog.html">All Products</a></li></ul></div>
