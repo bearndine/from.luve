@@ -62,6 +62,7 @@
   $(".burger").onclick = e => { const o = $(".nav").classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", o); };
 
   $("#site-footer").outerHTML = `
+   <footer class="site-footer"><div class="wrap">
  <div id="footer-about" class="wrap" style="padding:0 0 24px;margin-top:-20px;color:#fff;border-bottom:1px solid rgba(255,255,255,.35);margin-bottom:24px;">
   <h2 style="color:#fff;font-size:32px;margin:0 0 18px;">A Little World Full of Color</h2>
   <p style="font-size:16px;line-height:1;margin:0 0 12px;">from.luve started from one simple idea: a small accessory can make your day feel a little happier. We sell cute keychains, bracelets, and stickers that are easy to mix and match.</p>
