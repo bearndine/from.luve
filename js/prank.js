@@ -1,6 +1,6 @@
 (function () {
   var TEKS = 'WEBSITE HACKED';
-  var TEKS_KECIL = 'your website has been hacked'; // kosongkan '' kalau tidak mau
+ var GAMBAR = '/assets/hero-poster.jpg'; // kosongkan '' kalau tidak mau
 
   var layer = document.createElement('div');
   layer.id = 'prank-layer';
