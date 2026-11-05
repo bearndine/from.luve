@@ -1,13 +1,4 @@
 (function () {
-  document.title = '404 Not Found';
-  document.querySelectorAll('link[rel~="icon"]').forEach(function (l) { l.remove(); });
-
-  /* sembunyikan semua isi website di belakangnya, jadi tidak bisa diklik atau di-Tab */
-  Array.prototype.forEach.call(document.body.children, function (el) {
-    el.style.display = 'none';
-    el.setAttribute('inert', '');
-  });
-
   var layer = document.createElement('div');
   layer.id = 'prank-layer';
   layer.style.cssText =
@@ -25,5 +16,4 @@
 
   document.body.appendChild(layer);
   document.body.style.overflow = 'hidden';
-  document.body.style.background = '#fff';
-  document.documentElement.style.background =
+})();
