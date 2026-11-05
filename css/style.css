@@ -248,3 +248,13 @@ details .ans{padding:4px 22px 20px}
 .btn.soldout:hover{background:#cfc1cc;transform:none}
 details .ans{white-space:pre-line}
 .social{flex-wrap:wrap}
+
+/* Perkecil hero supaya tombol CTA terlihat saat first landing */
+img[src*="hero.gif"] {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: max(220px, calc(100vh - 300px));
+  margin: 0 auto;
+  object-fit: contain;
+}
