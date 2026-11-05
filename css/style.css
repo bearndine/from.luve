@@ -249,12 +249,15 @@ details .ans{padding:4px 22px 20px}
 details .ans{white-space:pre-line}
 .social{flex-wrap:wrap}
 
-/* Perkecil hero supaya tombol CTA terlihat saat first landing */
-img[src*="hero.gif"] {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  max-height: max(220px, calc(100vh - 300px));
-  margin: 0 auto;
-  object-fit: contain;
+/* Hero selebar halaman, tinggi pas satu layar supaya CTA langsung terlihat */
+@media (min-width: 769px) {
+  img[src*="hero.gif"] {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: calc(100vh - 205px);
+    min-height: 380px;
+    object-fit: cover;
+    object-position: center 65%;
+  }
 }
