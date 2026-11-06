@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Supabase staging check | From.Luve</title><style>body{margin:0;background:#fff9fc;color:#4a2b45;font:16px system-ui,Arial,sans-serif}main{width:min(92%,680px);margin:65px auto}h1{font-size:28px}p{line-height:1.55}.grid{display:grid;gap:12px}.test{background:white;padding:16px;border-radius:16px;border:1px solid #f5accc;display:flex;justify-content:space-between;gap:10px}.status{font-weight:700}.info{background:#fbd6e6;padding:15px;border-radius:16px;margin:20px 0;font-size:14px}a{color:inherit}button{border:0;border-radius:999px;background:#e77abb;padding:12px 20px;font-weight:700;color:#4a2b45;cursor:pointer}</style></head>
+<body><main><h1>From.Luve: Supabase connection test</h1><p>Alat pengecekan <strong>read-only</strong> untuk staging. Tidak melakukan penulisan database atau login. Hapus halaman ini sebelum produksi jika tidak diperlukan.</p><div id="target" class="grid"><p>Memeriksa konfigurasi...</p></div><div class="info">Tes berhasil berarti tabel dapat dibaca dengan publishable key. Itu <strong>bukan</strong> bukti bahwa kebijakan tulis admin sudah aman. Uji login dan RLS secara terpisah.</div><button onclick="location.reload()">Cek ulang</button><p><a href="index.html">Kembali ke website</a></p></main>
+<script src="js/config.js"></script><script>
+(async function(){
+ const target=document.getElementById('target');const cfg=window.LUVE||{};
+ const u=String(cfg.supabaseUrl||'').replace(/\/$/,'');const k=String(cfg.supabaseKey||'');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u)||!k){target.textContent='Konfigurasi Supabase tidak lengkap.';return}
+ target.innerHTML='';
+ for(const name of ['products','categories','faqs','settings','social_links']){
+  const row=document.createElement('div');row.className='test';
+  const title=document.createElement('span');title.textContent=name;
+  const status=document.createElement('span');status.className='status';status.textContent='Checking...';
+  row.append(title,status);target.append(row);
+  const c=new AbortController();const tid=setTimeout(()=>c.abort(),6000);
+  try{
+   const h={apikey:k};if(/^eyJ/.test(k))h.Authorization='Bearer '+k;
+   const r=await fetch(u+'/rest/v1/'+name+'?select=*&limit=1',{headers:h,signal:c.signal});
+   status.textContent=r.ok?'✓ Read OK':'✕ HTTP '+r.status;
+  }catch(e){status.textContent='✕ Network error'}finally{clearTimeout(tid)}
+ }
+})();
+</script></body></html>
