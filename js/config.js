@@ -6,6 +6,6 @@ window.LUVE = {
   tiktok: "https://tiktok.com/@from.luve",
   logo: "assets/luve-logo.png",
   /* Supabase: Project URL + Publishable key (sb_publishable_...) or the old anon key. Never paste a secret / service_role key here. */
-  supabaseUrl: "https://rfgbiuyrsvskotkrueto.supabase.co/rest/v1/",
+  supabaseUrl: "https://rfgbiuyrsvskotkrueto.supabase.co",
   supabaseKey: "sb_publishable_svDgNEif46RFoWZI97Yoaw_REQ-hmZq"
 };
