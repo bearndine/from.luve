@@ -26,19 +26,19 @@
     section.setAttribute('aria-label', 'Studio editing modes');
     section.innerHTML = `
       <div class="fl-studio-switch-title">
-        <span class="fl-switch-kicker">ONE ADMIN · TWO CREATIVE TOOLS</span>
+        <span class="fl-switch-kicker">ONE ADMIN · FULL SITE STUDIO</span>
         <strong>Your From.Luve Studio</strong>
-        <p>Manage the original shop and create new pages from one admin account.</p>
+        <p>Edit the original storefront visually and create pages from one admin account.</p>
       </div>
       <div class="fl-studio-switch-options" role="group" aria-label="Choose editing mode">
         <span class="fl-switch-current" aria-current="page">
           <span class="fl-switch-symbol" aria-hidden="true">♡</span>
-          <span><b>Original website</b><small>Homepage, design, sections, header &amp; footer</small></span>
+          <span><b>Full Site editor</b><small>Click-to-edit homepage, catalog, cart, About, FAQ &amp; header/footer</small></span>
           <span class="fl-switch-active">Open</span>
         </span>
-        <a class="fl-switch-link" href="studio-v6.html" aria-label="Open Page Builder for new pages and journal posts">
+        <a class="fl-switch-link" href="studio-v6.html" data-studio-tab="pagesv6" aria-label="Open Page Builder for new pages and journal posts">
           <span class="fl-switch-symbol" aria-hidden="true">✦</span>
-          <span><b>Visual Page Builder</b><small>New pages, posts &amp; canvas editor</small></span>
+          <span><b>Pages &amp; Journal</b><small>New pages, posts &amp; canvas editor</small></span>
           <span class="fl-switch-arrow" aria-hidden="true">↗</span>
         </a>
       </div>`;

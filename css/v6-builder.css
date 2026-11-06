@@ -11,3 +11,18 @@
 @media(max-width:600px){.v6-toolbar{position:relative;flex-direction:column;align-items:stretch}.v6-actions{justify-content:center}.v6-workspace{display:flex;flex-direction:column}.v6-side{max-height:none;border-bottom:1px solid var(--v6-border)}.v6-canvas-frame .v6-document{padding:12px}.v6-cols{grid-template-columns:1fr!important}.v6-site-bar nav{gap:12px;font-size:12px}.v6-public-content .v6-document{padding:25px 12px}.v6-node{width:100%!important}.v6-library{margin:20px auto}.v6-canvas-top{flex-wrap:wrap}}
 
 .v6-inline-text{position:absolute;inset:0;width:100%;height:100%;min-height:90px;z-index:10;resize:vertical;padding:12px;background:#fffefc;border:2px solid #b44c8e;border-radius:8px;color:#4a2b45;box-shadow:0 12px 30px #4a2b4533}
+
+/* V6 editor usability patch: contextual block actions and visible layer controls. */
+.v6-selection-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:#fff;border:1px solid var(--v6-border);border-radius:12px;box-shadow:0 4px 16px #4a2b4510;min-height:38px}
+.v6-selection-tools[hidden]{display:none!important}
+.v6-quick-label{font-size:12px;font-weight:700;color:var(--v6-ink);white-space:nowrap}
+.v6-page-settings{background:#fff8fb;border:1px solid var(--v6-border);border-radius:11px;margin-bottom:16px;padding:8px}
+.v6-page-settings>summary{font-size:12px;font-weight:700;padding:7px;cursor:pointer;list-style:revert}
+.v6-page-settings[open]>summary{margin-bottom:12px}
+.v6-layer-quick{display:flex;flex:0 0 auto;gap:3px}
+.v6-layer-item .v6-layer-quick button{display:grid;place-items:center;font-size:15px;min-width:26px;min-height:29px;border:1px solid #ead0df;border-radius:7px;background:#fff;color:#6d3b5b;cursor:pointer;padding:0}
+.v6-layer-item .v6-layer-quick button[data-block-op="delete"]{color:#9a2950}
+.v6-layer-item .v6-layer-quick button:hover{background:#f9e1ec}
+.v6-layer-item>span:first-child{flex:0 0 10px}
+@media(max-width:1100px){.v6-selection-tools{width:100%;order:3}.v6-canvas-top{flex-wrap:wrap}}
+@media(max-width:600px){.v6-selection-tools{justify-content:center}.v6-layer-item .v6-layer-quick button{min-width:34px;min-height:34px}}

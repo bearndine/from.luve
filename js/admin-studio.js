@@ -42,8 +42,8 @@ const appearanceFields=[
 const layoutFields=[['announcement','Announcement bar'],['stickyHeader','Sticky header'],['mobileStickyBag','Sticky bag on mobile'],['showBenefits','Three brand messages'],['showHeroSticker','Floating decoration'],['showHeroCaption','Hero media label'],['showCategoryLabels','Category captions'],['showBreadcrumbs','Product breadcrumbs'],['showFooterSocial','Social links in footer']];
 const mediaFields=[['featuredProduct','Big featured product','product'],['spotlightProduct','Story spotlight product','product'],['aboutProduct','About page product','product'],['categoryBracelet','Bracelets category image','bracelet'],['categoryKeychain','Keychains category image','keychain'],['categorySticker','Stickers category image','sticker']];
 const mediaUploads=[['spotlightImage','Optional story photo'],['aboutImage','Optional About page photo']];
-const tabs=[['overview','Overview','⌂'],['home','Homepage','♡'],['layout','Sections','▦'],['pages','Page copy','✎'],['appearance','Design system','◈'],['media','Images & products','▧'],['footer','Header & footer','☰'],['commerce','Shopping','♧'],['seo','SEO','◎'],['publish','Publish & history','✓']];
-let S,sb,toast,fail,draft,published,active='overview',viewPage='index',device='desktop',history=[],changed=false,previewTimer=null,initialized=false;
+const tabs=[['visual','Visual Site','✦'],['pagesv6','Pages & Journal','▦'],['overview','Overview','⌂'],['home','Homepage','♡'],['layout','Sections','▦'],['pages','Page copy','✎'],['appearance','Design system','◈'],['media','Images & products','▧'],['footer','Header & footer','☰'],['commerce','Shopping','♧'],['seo','SEO','◎'],['publish','Publish & history','✓']];
+let S,sb,toast,fail,draft,published,active='visual',viewPage='index',device='desktop',history=[],changed=false,previewTimer=null,initialized=false,fullSelection=null,previewCount=0;
 const get=(path,obj=draft)=>path.split('.').reduce((o,k)=>o?.[k],obj);
 const set=(path,value)=>{const [group,key]=path.split('.');if(group in draft&&key in draft[group])draft[group][key]=value;};
 const clone=Z.clone;
@@ -75,15 +75,93 @@ return `<div class="studio-tip">The official logo and original hero GIF are inte
 function publishEditor(){return `<section class="studio-group"><div class="studio-publish-head"><div><span class="studio-brow">SAFE CONTENT RELEASE</span><h3>Ready to make it live?</h3><p>Preview first. Publishing changes your website content and design settings in Supabase, but never deploys new code or changes the domain.</p></div><span class="studio-status ${changed?'unpublished':''}">${changed?'Unpublished edits':'Up to date'}</span></div><div class="studio-publish-actions"><button class="studio-primary" data-studio-action="publish" ${!changed?'disabled':''}>Publish website changes</button><button class="studio-quiet" data-studio-action="discard" ${!changed?'disabled':''}>Discard local draft</button></div></section>
  <section class="studio-group"><div class="studio-group-head"><h3>Version history</h3><span>Previous published designs</span></div>${history.length?history.map((x,i)=>`<div class="studio-history"><div><strong>${esc(new Date(x.date).toLocaleString('id-ID'))}</strong><small>Restore this version as a draft, then publish when ready</small></div><button data-restore="${i}">Load as draft</button></div>`).join(''):'<p class="studio-help">Your first published revision will create a restore point here.</p>'}</section>
  <section class="studio-group"><h3>Brand-safe reset</h3><p class="studio-help">Restore the original brand defaults for all content and design. This only updates your local draft until you Publish.</p><button class="studio-quiet" data-studio-action="reset-all">Reset all Studio settings</button><div class="studio-publish-actions"><button class="studio-quiet" data-studio-action="export">Download settings backup</button><label class="studio-upload-button">Import saved settings as draft <input type="file" accept="application/json,.json" id="studioImport" hidden></label></div></section>`;}
-function editor(){if(active==='overview')return dashboard();if(active==='layout')return sectionEditor();if(active==='appearance')return appearanceEditor();if(active==='media')return mediaEditor();if(active==='publish')return publishEditor();if(active==='footer')return `<div class="studio-tip">Social URLs and WhatsApp contact details can be edited in Social & Settings without changing code. <button class="studio-quiet" data-studio-action="social">Edit Instagram, Threads, TikTok and WhatsApp ↗</button></div>`+H.footer.groups.map(g=>group(g[0],g[1],'content')).join('');return `<div class="studio-tip">Every change saves to your private browser draft automatically. Check the live preview before publishing.</div>${H[active].groups.map(g=>group(g[0],g[1],active==='commerce'?'commerce':active==='seo'?'seo':'content')).join('')}`;}
+function visualInspector(){
+ const picked=fullSelection;
+ const pageName={index:'Homepage',catalog:'Catalog',product:'Product page',cart:'Shopping bag',about:'About',faq:'FAQ',contact:'Contact'}[viewPage]||'Website';
+ let pane='';
+ if(picked?.selection==='text'&&picked.key in draft.content){
+  const key=picked.key,title=key.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
+  pane=`<section class="studio-group flv7-inspector"><span class="studio-brow">SELECTED ELEMENT · ${esc(pageName)}</span><h3>${esc(title)}</h3><p class="studio-help">Edit this text here, or double-click directly on the canvas. Changes appear in the draft only.</p>
+   ${input('content.'+key,'Text content','textarea')}
+   <div class="flv7-action-row"><button class="studio-quiet" data-studio-action="reset-selected">Reset text</button><button class="studio-quiet" data-studio-action="select-color">Edit colors</button></div></section>`;
+ }else if(picked?.selection==='section'){
+  const row=draft.layout.sections.find(x=>x.id===picked.id),label=row?.title||picked.id;
+  pane=`<section class="studio-group flv7-inspector"><span class="studio-brow">HOMEPAGE SECTION</span><h3>${esc(label||'Section')}</h3><p class="studio-help">Rearrange or hide this section from the original website. Data remains safe in your draft.</p>
+   ${row?`<div class="flv7-action-row"><button class="studio-quiet" data-studio-action="section-up">Move up</button><button class="studio-quiet" data-studio-action="section-down">Move down</button><button class="studio-quiet" data-studio-action="section-visibility">${row.enabled?'Hide':'Show'}</button></div>`:'<p>Some built-in sections can be customized using Homepage or Sections.</p>'}
+   <button class="studio-primary" data-studio-tab="layout">Manage all homepage sections</button></section>`;
+ }else if(picked?.selection==='page-section'){
+  const sections=draft.layout.pageSections?.[viewPage]||[];
+  const row=sections.find(x=>x.id===picked.id);
+  pane=row?`<section class="studio-group flv7-inspector"><span class="studio-brow">CUSTOM ${esc(viewPage.toUpperCase())} SECTION</span><h3>${esc(row.title)}</h3>
+     <div class="studio-field-grid"><div class="studio-field"><label>Block layout</label><select data-page-block="${esc(row.id)}" data-page-block-field="type">${[['text','Text'],['photo','Photo and text'],['cta','Call to action']].map(x=>option(x[0],x[1],row.type)).join('')}</select></div>
+     <div class="studio-field"><label>Heading</label><input data-page-block="${esc(row.id)}" data-page-block-field="title" maxlength="160" value="${esc(row.title)}"></div>
+     <div class="studio-field"><label>Description</label><textarea data-page-block="${esc(row.id)}" data-page-block-field="body" maxlength="1200">${esc(row.body)}</textarea></div>
+     <div class="studio-field"><label>Button label</label><input data-page-block="${esc(row.id)}" data-page-block-field="buttonText" maxlength="80" value="${esc(row.buttonText)}"></div>
+     <div class="studio-field"><label>Button URL</label><input data-page-block="${esc(row.id)}" data-page-block-field="buttonUrl" maxlength="300" value="${esc(row.buttonUrl)}"></div>
+     <div class="studio-field"><label>Optional image URL</label><input data-page-block="${esc(row.id)}" data-page-block-field="image" maxlength="1200" value="${esc(row.image)}"></div>
+     <div class="studio-field"><label>Background color</label><input type="color" data-page-block="${esc(row.id)}" data-page-block-field="background" value="${esc(row.background)}"></div></div>
+     <div class="flv7-action-row"><button class="studio-quiet" data-page-action="up">Move up</button><button class="studio-quiet" data-page-action="down">Move down</button><button class="studio-quiet" data-page-action="duplicate">Duplicate</button><button class="studio-quiet" data-page-action="toggle">${row.enabled?'Hide':'Show'}</button><button class="studio-quiet" data-page-action="delete">Delete</button></div></section>`:'<p>Select the section again.</p>';
+ }else if(picked?.selection==='product'){
+  pane=`<section class="studio-group flv7-inspector"><span class="studio-brow">STORE DATA</span><h3>Original product content</h3><p class="studio-help">To protect photos, stock, prices, and checkout logic, edit products in the Products area. The Studio preview reads those original records.</p><button class="studio-primary" data-studio-action="products">Open Products</button></section>`;
+ }else{
+  pane=`<section class="studio-group flv7-inspector"><span class="studio-brow">VISUAL SELECTOR</span><h3>Click anything you want to edit ♡</h3><p class="studio-help">Click a text element inside the original website preview, then edit it here. Double-click to edit inline. Protected product/checkout controls cannot be changed as free-form HTML.</p><p class="flv7-count" id="fullsiteEditableCount">${previewCount?previewCount+' text targets found on this page.':'Waiting for live canvas...'}</p></section>`;
+ }
+ return `<section class="flv7-inspector-start"><div class="flv7-inspector-label">Editing: <strong>${esc(pageName)}</strong></div><p>Changes are private until you publish; test on staging.</p><div class="flv7-action-row">${viewPage==='index'?'<button class="studio-quiet" data-studio-tab="layout">+ Add / arrange section</button>':'<button class="studio-quiet" data-studio-action="add-page-section">+ Add section to this page</button>'}<button class="studio-quiet" data-studio-tab="appearance">Design system</button></div></section>${pane}
+ <section class="studio-group flv7-quicklook"><h3>Quick appearance</h3><div class="studio-field-grid">${input('appearance.pink','Brand pink','color')}${input('appearance.ink','Text color','color')}${input('appearance.fontHeading','Heading font','select',[['BubbleGum','BubbleGum'],['Workear','Workear'],['system-ui','System']])}${input('appearance.cardRadius','Card radius','range',[8,42,2])}</div></section>
+ ${viewPage!=='index'?`<section class="studio-group flv7-pages-blocks"><h3>Sections on this page</h3>${(draft.layout.pageSections?.[viewPage]||[]).map((x,i)=>`<button data-page-select="${esc(x.id)}" class="flv7-section-select">${i+1}. ${esc(x.title)} ${x.enabled?'':'(hidden)'}</button>`).join('')||'<p class="studio-help">No additional sections yet. Your original content is still preserved.</p>'}<button class="studio-quiet" data-studio-action="add-page-section">+ Add section</button></section>`:''}
+ <section class="studio-group flv7-navigator"><h3>All website pages</h3><p class="studio-help">Homepage • Catalog • Product • Cart • About • FAQ • Contact</p><button class="studio-quiet" data-studio-tab="pages">Edit all page copy</button><button class="studio-quiet" data-studio-tab="footer">Header &amp; footer</button><button class="studio-quiet" data-studio-tab="seo">SEO</button><a href="studio-v6.html" data-studio-tab="pagesv6" class="studio-quiet flv7-go-pages">Pages &amp; Journal builder ↗</a></section>`;
+}
+function navigationEditor(){
+ const links=draft.layout.navLinks||[];
+ return `<section class="studio-group flv7-nav-editor"><h3>Extra navigation links</h3><p class="studio-help">Connect your new V6 landing pages or Journal to the original storefront header. Add only published URLs. Existing Home/Shop/About/FAQ/Contact links remain intact.</p>
+ ${links.map((x,i)=>`<div class="flv7-nav-row"><span>${i+1}</span><div class="studio-field"><label>Label</label><input data-nav-index="${i}" data-nav-field="label" maxlength="35" value="${esc(x.label)}"></div><div class="studio-field"><label>Destination</label><input data-nav-index="${i}" data-nav-field="href" maxlength="150" value="${esc(x.href)}"></div><button class="studio-quiet" data-nav-remove="${i}">Remove</button></div>`).join('')||'<p class="studio-help">No extra navigation links yet.</p>'}
+ <div class="flv7-action-row"><button class="studio-quiet" data-studio-action="add-journal-link">+ Journal link</button><button class="studio-quiet" data-studio-action="add-page-link">+ V6 page link</button></div>
+ <p class="studio-help">Accepted destination: <code>journal-v6.html</code>, <code>page-v6.html?slug=your-slug</code> or an existing shop page. V6 pages must be published before customers can open them.</p></section>`;
+}
+function editor(){if(active==='pagesv6')return `<div class="flv7-v6-host"><div class="flv7-v6-note">Build new landing pages, blog posts, and reusable V6 templates here. The V6 Save Draft and Publish buttons are inside this workspace. Save your draft before switching tabs.</div><iframe id="flv7V6Frame" src="studio-v6.html" title="V6 Pages and Journal builder" loading="eager"></iframe></div>`;if(active==='visual')return visualInspector();if(active==='overview')return dashboard();if(active==='layout')return sectionEditor();if(active==='appearance')return appearanceEditor();if(active==='media')return mediaEditor();if(active==='publish')return publishEditor();if(active==='footer')return navigationEditor()+`<div class="studio-tip">Social URLs and WhatsApp contact details can be edited in Social & Settings without changing code. <button class="studio-quiet" data-studio-action="social">Edit Instagram, Threads, TikTok and WhatsApp ↗</button></div>`+H.footer.groups.map(g=>group(g[0],g[1],'content')).join('');return `<div class="studio-tip">Every change saves to your private browser draft automatically. Check the live preview before publishing.</div>${H[active].groups.map(g=>group(g[0],g[1],active==='commerce'?'commerce':active==='seo'?'seo':'content')).join('')}`;}
 function draw(){const el=document.getElementById('view');if(!el)return;
-const labels={overview:['Overview','Manage your little world in one place.'],layout:['Section arrangement','Change the flow of your homepage.'],appearance:['Design system','Typography, colors, spacing and details.'],media:['Media library','Choose the right visuals for every section.'],publish:['Publish & restore','Save changes safely and review previous versions.']};const title=labels[active]||[H[active]?.title||'Studio',H[active]?.subtitle||''];
-const main=`<div class="studio-shell"><aside class="studio-side"><div class="studio-side-head"><span>FROM.LUVE</span><strong>Creative Studio ♡</strong><small>Manage website appearance</small></div><div class="studio-menu">${tabs.map(([id,label,ico])=>`<button data-studio-tab="${id}" class="${active===id?'on':''}"><span>${ico}</span>${label}</button>`).join('')}</div><div class="studio-side-bottom"><p>Logo and original GIF protected ♡</p><button data-studio-action="open-preview">Open full preview ↗</button></div></aside><section class="studio-work"><div class="studio-work-header"><div><span class="studio-brow">FROM.LUVE / WEBSITE EDITOR</span><h1>${title[0]}</h1><p>${title[1]}</p></div><div class="studio-header-actions"><span class="studio-status" id="studioStatus">${changed?'Unpublished edits':'All changes published'}</span><button class="studio-primary" id="studioPublishTop" data-studio-action="publish" ${!changed?'disabled':''}>Publish</button></div></div><div class="studio-work-body">${editor()}</div></section><aside class="studio-preview"><div class="studio-preview-head"><div><strong>Live preview</strong><small>Draft only, customers cannot see this</small></div><button data-studio-action="open-preview" aria-label="Open full preview">↗</button></div><div class="studio-preview-tools"><select id="studioPreviewPage" aria-label="Preview page">${[['index','Homepage'],['catalog','Shop'],['product','Product detail'],['cart','Shopping bag'],['about','About'],['faq','FAQ'],['contact','Contact']].map(x=>option(x[0],x[1],viewPage)).join('')}</select><div><button data-studio-device="desktop" class="${device==='desktop'?'on':''}">Desktop</button><button data-studio-device="mobile" class="${device==='mobile'?'on':''}">Mobile</button></div></div><div class="studio-preview-surface ${device}"><iframe id="studioPreviewFrame" title="From.Luve draft website preview" loading="lazy" src="${viewPage}.html?studio_preview=1"></iframe></div><div class="studio-preview-foot">Preview refreshes when you edit. Real checkout should be tested separately before launch.</div></aside></div>`;
-el.innerHTML=main;el.classList.add('studio-view');bind();saveLocal();}
-function requestPreview(){saveLocal();clearTimeout(previewTimer);previewTimer=setTimeout(()=>{const frame=document.getElementById('studioPreviewFrame');if(frame){const url=viewPage+'.html?studio_preview=1&draft='+Date.now();frame.src=url;}},550);}
+const labels={pagesv6:['Pages & Journal','Your V6 page builder, inside the same Admin Studio.'],visual:['Full-site visual editor','Click any text in the canvas to edit the real storefront draft.'],overview:['Overview','Manage your little world in one place.'],layout:['Section arrangement','Change the flow of your homepage.'],appearance:['Design system','Typography, colors, spacing and details.'],media:['Media library','Choose the right visuals for every section.'],publish:['Publish & restore','Save changes safely and review previous versions.']};const title=labels[active]||[H[active]?.title||'Studio',H[active]?.subtitle||''];
+const main=`<div class="studio-shell ${active==='visual'?'fullsite-mode':active==='pagesv6'?'v6pages-mode':''}"><aside class="studio-side"><div class="studio-side-head"><span>FROM.LUVE</span><strong>Creative Studio ♡</strong><small>Manage website appearance</small></div><div class="studio-menu">${tabs.map(([id,label,ico])=>`<button data-studio-tab="${id}" class="${active===id?'on':''}"><span>${ico}</span>${label}</button>`).join('')}</div><div class="studio-side-bottom"><p>Logo and original GIF protected ♡</p><button data-studio-action="open-preview">Open full preview ↗</button></div></aside><section class="studio-work"><div class="studio-work-header"><div><span class="studio-brow">FROM.LUVE / WEBSITE EDITOR</span><h1>${title[0]}</h1><p>${title[1]}</p></div><div class="studio-header-actions"><span class="studio-status" id="studioStatus">${changed?'Unpublished edits':'All changes published'}</span><button class="studio-primary" id="studioPublishTop" data-studio-action="publish" ${!changed?'disabled':''}>Publish</button></div></div><div class="studio-work-body">${editor()}</div></section><aside class="studio-preview"><div class="studio-preview-head"><div><strong>${active==='visual'?'Editable site canvas':'Live preview'}</strong><small>Draft only • ${active==='visual'?'click text to select':'customers cannot see this'}</small></div><button data-studio-action="open-preview" aria-label="Open full preview">↗</button></div><div class="studio-preview-tools"><select id="studioPreviewPage" aria-label="Preview page">${[['index','Homepage'],['catalog','Shop'],['product','Product detail'],['cart','Shopping bag'],['about','About'],['faq','FAQ'],['contact','Contact']].map(x=>option(x[0],x[1],viewPage)).join('')}</select><div><button data-studio-device="desktop" class="${device==='desktop'?'on':''}">Desktop</button><button data-studio-device="mobile" class="${device==='mobile'?'on':''}">Mobile</button></div></div><div class="studio-preview-surface ${device}"><iframe id="studioPreviewFrame" title="From.Luve draft website preview" loading="lazy" src="${viewPage}.html?studio_preview=1${active==='visual'?'&fullsite_edit=1':''}"></iframe></div><div class="studio-preview-foot">${active==='visual'?'Click text to select • Double-click to edit inline • Changes are drafts.':'Preview refreshes when you edit. Real checkout should be tested separately before launch.'}</div></aside></div>`;
+el.innerHTML=main;el.classList.add('studio-view');bind();saveLocal();resizeVisualCanvas();
+ if(active==='pagesv6'){
+   const nested=el.querySelector('#flv7V6Frame');nested?.addEventListener('load',()=>{
+     try{nested.contentDocument?.addEventListener('click',e=>{
+       if(e.target.closest('a[href="admin.html"],a[href^="admin.html?"]')){e.preventDefault();e.stopPropagation();active='visual';draw();}
+     },true);}catch{} // Preview can still open builder in a separate tab when framed on another origin.
+   });
+ }
+ }
+function resizeVisualCanvas(){
+ if(active!=='visual')return;
+ const surface=document.querySelector('.fullsite-mode .studio-preview-surface');
+ const frame=surface?.querySelector('iframe');if(!surface||!frame)return;
+ const width=device==='mobile'?390:1200;
+ const scale=Math.min(1,Math.max(0.2,(surface.clientWidth-4)/width));
+ frame.style.width=width+'px';frame.style.maxWidth='none';
+ frame.style.height=Math.ceil(Math.max(550,surface.clientHeight-8)/scale)+'px';
+ frame.style.transform='scale('+scale+')';frame.style.transformOrigin='top left';
+ frame.style.margin='0';
+}
+window.addEventListener('resize',resizeVisualCanvas);
+function requestPreview(){saveLocal();clearTimeout(previewTimer);previewTimer=setTimeout(()=>{const frame=document.getElementById('studioPreviewFrame');if(!frame)return;
+ if(active==='visual'&&frame.contentWindow){frame.contentWindow.postMessage({kind:'flv7-fullsite',type:'refresh',key:fullSelection?.key||''},location.origin);}
+ else frame.src=viewPage+'.html?studio_preview=1&draft='+Date.now();
+ },active==='visual'?220:550);}
+
 function bind(){const root=document.querySelector('.studio-shell');if(!root)return;
 root.addEventListener('input',event=>{
- const el=event.target;if(el.dataset.block&&el.dataset.blockField){const block=draft.layout.sections.find(x=>x.id===el.dataset.block);if(block){block[el.dataset.blockField]=el.value;requestPreview();}return;}
+ const el=event.target;
+ if(el.dataset.pageBlock&&el.dataset.pageBlockField){
+   const block=(draft.layout.pageSections?.[viewPage]||[]).find(x=>x.id===el.dataset.pageBlock);
+   if(block){let v=el.value;const key=el.dataset.pageBlockField;
+    if(key==='background'&&!/^#[0-9a-f]{6}$/i.test(v))return;
+    if(key==='buttonUrl'&&!/^(?:https?:\/\/|[a-z0-9][a-z0-9./?=&_#-]*)$/i.test(v))return;
+    if(key==='image'&&v&&!/^(?:https?:\/\/|assets\/)/i.test(v))return;
+    block[key]=v.slice(0,key==='body'?1200:key==='image'?1200:300);requestPreview();
+   }return;
+ }
+ if(el.dataset.navIndex&&el.dataset.navField){const entry=draft.layout.navLinks?.[Number(el.dataset.navIndex)];if(entry){entry[el.dataset.navField]=el.value.slice(0,150);requestPreview();}return;}
+ if(el.dataset.block&&el.dataset.blockField){const block=draft.layout.sections.find(x=>x.id===el.dataset.block);if(block){block[el.dataset.blockField]=el.value;requestPreview();}return;}
  if(!el.dataset.field)return;let val=el.type==='checkbox'?el.checked:el.value;
  if(el.type==='range') {val=Number(val);el.nextElementSibling.textContent=String(val)}
  if(el.type==='color')el.nextElementSibling.textContent=val;
@@ -118,17 +196,57 @@ root.addEventListener('change',async event=>{const el=event.target;
    if(confirm('Import these settings into your draft? Nothing is published yet.')){draft=Z.normalize(obj);saveLocal();draw();toast('Settings imported into your draft');}
   }catch(err){fail(err);}
  }
- if(el.id==='studioPreviewPage'){viewPage=el.value;requestPreview();}
+ if(el.id==='studioPreviewPage'){viewPage=el.value;fullSelection=null;draw();}
  });
 root.addEventListener('click',async event=>{
- const tab=event.target.closest('[data-studio-tab]');if(tab){active=tab.dataset.studioTab;draw();return;}
+ const tab=event.target.closest('[data-studio-tab]');if(tab){event.preventDefault();active=tab.dataset.studioTab;draw();return;}
  const deviceBtn=event.target.closest('[data-studio-device]');if(deviceBtn){device=deviceBtn.dataset.studioDevice;draw();return;}
  const move=event.target.closest('[data-move]');if(move){const arr=draft.layout.sections;const i=arr.findIndex(x=>x.id===move.dataset.move),j=i+Number(move.dataset.dir);if(i>=0&&j>=0&&j<arr.length){[arr[i],arr[j]]=[arr[j],arr[i]];saveLocal();draw();}return;}
  const clear=event.target.closest('[data-clear-media]');if(clear){set('media.'+clear.dataset.clearMedia,'');saveLocal();draw();return;}
  const restore=event.target.closest('[data-restore]');if(restore){const x=history[Number(restore.dataset.restore)];if(x?.config&&confirm('Load this old design into your local draft? Nothing will publish yet.')){draft=Z.parse(x.config);active='overview';saveLocal();draw();}return;}
  const clearFont=event.target.closest('[data-clear-font]');if(clearFont){set('appearance.'+clearFont.dataset.clearFont,'');saveLocal();draw();return;}
  const remove=event.target.closest('[data-delete-block]');if(remove){if(confirm('Remove this custom homepage section from your draft?')){draft.layout.sections=draft.layout.sections.filter(x=>x.id!==remove.dataset.deleteBlock);saveLocal();draw();}return;}
+ const sectionPick=event.target.closest('[data-page-select]');if(sectionPick){fullSelection={selection:'page-section',id:sectionPick.dataset.pageSelect};const work=document.querySelector('.studio-work-body');if(work)work.innerHTML=editor();return;}
+ const pageAction=event.target.closest('[data-page-action]');if(pageAction){
+   const sections=draft.layout.pageSections?.[viewPage]||[],i=sections.findIndex(x=>x.id===fullSelection?.id),action=pageAction.dataset.pageAction;
+   if(i<0)return;
+   if(action==='delete'){if(!confirm('Remove this custom section from the draft?'))return;sections.splice(i,1);fullSelection=null;}
+   else if(action==='toggle')sections[i].enabled=!sections[i].enabled;
+   else if(action==='duplicate'){
+     if(sections.length>=12){toast('Maximum 12 custom sections per page',true);return;}
+     const copy=clone(sections[i]);copy.id='site-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);copy.title+=' (copy)';sections.splice(i+1,0,copy);fullSelection={selection:'page-section',id:copy.id};
+   }else {const j=i+(action==='up'?-1:1);if(j>=0&&j<sections.length)[sections[i],sections[j]]=[sections[j],sections[i]];}
+   requestPreview();const work=document.querySelector('.studio-work-body');if(work)work.innerHTML=editor();return;
+ }
+ const navRemove=event.target.closest('[data-nav-remove]');if(navRemove){draft.layout.navLinks.splice(Number(navRemove.dataset.navRemove),1);saveLocal();draw();return;}
  const action=event.target.closest('[data-studio-action]');if(!action)return;
+ if(action.dataset.studioAction==='add-page-section'){
+   if(viewPage==='index'){active='layout';draw();return;}
+   const arr=draft.layout.pageSections?.[viewPage];if(!arr)return;
+   if(arr.length>=12){toast('Maximum 12 custom sections per page',true);return;}
+   const row={id:'site-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),enabled:true,type:'text',title:'Your lovely new section',body:'Tell a little story here ♡',buttonText:'Explore collection',buttonUrl:'catalog.html',image:'',background:'#FBD6E6'};
+   arr.push(row);fullSelection={selection:'page-section',id:row.id};requestPreview();const work=document.querySelector('.studio-work-body');if(work)work.innerHTML=editor();return;
+ }
+ if(action.dataset.studioAction==='add-journal-link'||action.dataset.studioAction==='add-page-link'){
+   const a=draft.layout.navLinks||(draft.layout.navLinks=[]);
+   if(a.length>=8){toast('Maximum 8 extra navigation links',true);return;}
+   a.push(action.dataset.studioAction==='add-journal-link'?{label:'Journal',href:'journal-v6.html'}:{label:'New page',href:'page-v6.html?slug=new-page'});
+   saveLocal();draw();return;
+ }
+ if(action.dataset.studioAction==='reset-selected'){
+   if(fullSelection?.key&&Object.hasOwn(Z.DEFAULTS.content,fullSelection.key)){
+     set('content.'+fullSelection.key,Z.DEFAULTS.content[fullSelection.key]);requestPreview();draw();
+   }return;
+ }
+ if(action.dataset.studioAction==='select-color'){active='appearance';draw();return;}
+ if(action.dataset.studioAction==='products'){document.querySelector('[data-t="products"]')?.click();return;}
+ if(['section-up','section-down','section-visibility'].includes(action.dataset.studioAction)){
+   const id=fullSelection?.id,arr=draft.layout.sections,idx=arr.findIndex(x=>x.id===id);if(idx<0)return;
+   const cmd=action.dataset.studioAction;
+   if(cmd==='section-visibility')arr[idx].enabled=!arr[idx].enabled;
+   else {const j=idx+(cmd==='section-up'?-1:1);if(j>=0&&j<arr.length)[arr[idx],arr[j]]=[arr[j],arr[idx]];}
+   requestPreview();draw();return;
+ }
  if(action.dataset.studioAction==='export'){
    const blob=new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}),href=URL.createObjectURL(blob),a=document.createElement('a');
    a.href=href;a.download='fromluve-studio-settings.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);return;
@@ -159,5 +277,30 @@ async function publish(){if(!changed)return;
    history=nextHistory;published=clone(draft);S.set.studio_config=JSON.stringify(published);S.set.studio_history=JSON.stringify(history);saveLocal();toast('Your design has been published ♡');draw();
  }catch(err){fail(err);btns.forEach(x=>{x.disabled=false;x.textContent='Publish'});}
 }
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.kind!=='flv7-fullsite'||active!=='visual')return;
+ const frame=document.getElementById('studioPreviewFrame');
+ if(!frame||event.source!==frame.contentWindow||S?.tab!=='studio')return;
+ if(event.data.type==='ready'){
+   previewCount=Number(event.data.count)||0;
+   const count=document.getElementById('fullsiteEditableCount');if(count)count.textContent=previewCount+' editable text targets found on this page.';
+ }
+ if(event.data.type==='select'){
+   if(event.data.selection==='text'&&Object.hasOwn(Z.DEFAULTS.content,event.data.key)){
+     fullSelection={selection:'text',key:event.data.key};
+   }else if(event.data.selection==='section'&&typeof event.data.id==='string'){
+     fullSelection={selection:'section',id:event.data.id.slice(0,80)};
+   }else if(event.data.selection==='page-section'&&typeof event.data.id==='string'){
+     fullSelection={selection:'page-section',id:event.data.id.slice(0,80)};
+   }else if(event.data.selection==='product')fullSelection={selection:'product'};
+   else return;
+   const work=document.querySelector('.studio-work-body');if(work){work.innerHTML=editor();}
+ }
+ if(event.data.type==='change'&&Object.hasOwn(Z.DEFAULTS.content,event.data.key)&&typeof event.data.value==='string'){
+   fullSelection={selection:'text',key:event.data.key};
+   set('content.'+event.data.key,event.data.value.slice(0,1400));requestPreview();
+   const work=document.querySelector('.studio-work-body');if(work)work.innerHTML=editor();
+ }
+});
 window.LUVE_STUDIO_ADMIN={mount};
 })();
