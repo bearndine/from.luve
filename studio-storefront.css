@@ -1,0 +1,81 @@
+/* Published From.Luve Studio values, applied after all original brand styles. */
+body{font-size:var(--base-size,15px);font-family:var(--text,Workear,Arial,sans-serif)}
+.section{padding-top:var(--section-space,90px);padding-bottom:var(--section-space,90px)}
+.section h1,.section h2,.hero-copy h1,.page-masthead h1{font-size:calc(clamp(32px,4vw,55px)*var(--heading-scale,1))}
+.hero-copy h1{font-size:calc(clamp(42px,4.1vw,59px)*var(--heading-scale,1))}
+.page-masthead h1{font-size:calc(clamp(38px,5vw,73px)*var(--heading-scale,1))}
+.card-panel,.catalog-card,.mini-card,.step-rail article,.cat-poster{border-radius:var(--radius,24px)}
+.catalog-grid{gap:var(--product-gap,18px)}
+.button,.filter{border-radius:var(--button-radius,999px)}
+.brand{width:var(--brand-logo-width,120px)}
+.brand img{width:var(--brand-logo-width,120px)}
+.header-inner{height:var(--header-size,76px)}
+.hero-video{border-radius:var(--hero-radius,32px);overflow:hidden}
+.no-sticky-header .header{position:relative}
+.no-mobile-bag .mobile-cart-sticky,.no-announcement .announcement,.no-benefits .hero-lower,.no-hero-sticker .scene-sticker,.no-hero-caption .hero-video-tag,.no-category-labels .cat-caption,.no-breadcrumbs .breadcrumbs,.no-footer-social .footer-layout>div:last-child{display:none!important}
+[hidden]{display:none!important}
+@media(max-width:750px){
+ .brand,.brand img{width:min(var(--brand-logo-width,120px),108px)}
+ .header-inner{height:66px}
+ .header .nav{top:66px}
+ .section{padding-top:clamp(44px,calc(var(--section-space,90px)*.64),78px);padding-bottom:clamp(44px,calc(var(--section-space,90px)*.64),78px)}
+ .hero-copy h1{font-size:calc(clamp(38px,10vw,54px)*var(--heading-scale,1))}
+ .section h2{font-size:calc(clamp(28px,7vw,43px)*var(--heading-scale,1))}
+}
+.studio-custom-layout{display:grid;grid-template-columns:1fr;gap:35px;align-items:center;min-height:170px}
+.studio-custom-layout.has-photo{grid-template-columns:1fr 1fr}
+.studio-custom-layout h2{font-size:calc(clamp(30px,4vw,54px)*var(--heading-scale,1));margin:12px 0 15px}
+.studio-custom-layout p{max-width:570px;line-height:1.8;margin:0 0 24px;color:var(--ink)}
+.studio-custom-layout img{width:100%;max-height:480px;object-fit:contain;border:12px solid #fff;border-radius:var(--radius,24px);background:#fff}
+.studio-custom-cta .studio-custom-layout{text-align:center;justify-items:center}
+.studio-custom-cta .studio-custom-layout p{margin-inline:auto}
+@media(max-width:750px){.studio-custom-layout.has-photo{grid-template-columns:1fr}.studio-custom-layout img{max-height:300px}}
+
+
+/* V5 mobile header correction: optically larger original logo, geometrically centered. */
+@media (max-width: 750px) {
+  .header-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 72px;
+    height: 72px;
+    gap: 8px;
+  }
+  .header-inner > .mobile-menu { grid-column: 1; justify-self: start; }
+  .header-inner > .brand {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 124px;
+    height: 62px;
+    max-width: none;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+  .header-inner > .brand img {
+    display: block;
+    width: 124px;
+    max-width: none;
+    height: 62px;
+    max-height: none;
+    object-fit: contain;
+  }
+  .header-inner > .tools {
+    grid-column: 3;
+    justify-self: end;
+    position: relative;
+    z-index: 2;
+  }
+  .header .nav { top: 72px; }
+}
+@media (max-width: 360px) {
+  .header-inner > .brand,
+  .header-inner > .brand img { width: 108px; }
+  .header-inner > .tools .iconbtn { width: 36px; }
+}
