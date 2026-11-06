@@ -1,0 +1,81 @@
+/* Full Site visual mode: original site in main canvas, inspector on right. */
+.studio-shell.fullsite-mode{grid-template-columns:185px minmax(400px,1fr) minmax(305px,350px);min-height:calc(100vh - 110px)}
+.studio-shell.fullsite-mode .studio-side{grid-column:1;grid-row:1}
+.studio-shell.fullsite-mode .studio-preview{grid-column:2;grid-row:1;position:sticky;top:0;height:calc(100vh - 110px);min-height:620px;background:#f6edf3;padding:17px 18px 12px;overflow:hidden}
+.studio-shell.fullsite-mode .studio-work{grid-column:3;grid-row:1;min-height:0;background:#fff;border-left:1px solid #e7cddd;overflow:auto}
+.studio-shell.fullsite-mode .studio-work-header{position:relative;padding:22px 19px 13px;display:grid;gap:12px}
+.studio-shell.fullsite-mode .studio-work-header h1{font-size:26px}
+.studio-shell.fullsite-mode .studio-work-header p{line-height:1.5}
+.studio-shell.fullsite-mode .studio-header-actions{justify-content:space-between}
+.studio-shell.fullsite-mode .studio-work-body{padding:17px 14px 50px}
+.studio-shell.fullsite-mode .studio-group{padding:17px;border-radius:17px}
+.studio-shell.fullsite-mode .studio-group h3{font-size:23px}
+.studio-shell.fullsite-mode .studio-field-grid{grid-template-columns:1fr 1fr;gap:10px}
+.studio-shell.fullsite-mode .studio-preview-surface{flex:1;min-height:350px;overflow:hidden;scrollbar-width:thin;background:#fff;border-radius:14px}
+.studio-shell.fullsite-mode .studio-preview-surface iframe{border:0;width:100%;height:100%;min-height:100%;transform:none;margin:0}
+.studio-shell.fullsite-mode .studio-preview-head strong{font-size:17px}
+.studio-shell.fullsite-mode .studio-preview-head small{font-size:11px}
+.studio-shell.fullsite-mode .studio-preview-tools select{max-width:none;font-size:12px}
+.studio-shell.fullsite-mode .studio-preview-tools button{font-size:11px}
+.studio-shell.fullsite-mode .studio-preview-foot{font-size:11px}
+.flv7-inspector-start{padding:15px;background:#fff3fa;border-radius:15px;margin-bottom:13px}
+.flv7-inspector-start p{font-size:11px;color:#84667b;line-height:1.5;margin:6px 0}
+.flv7-inspector-label{font-size:13px}
+.flv7-action-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+.flv7-action-row .studio-quiet{margin:0;padding:9px 11px}
+.flv7-inspector .studio-field textarea{min-height:130px;font-size:13px}
+.flv7-inspector .studio-primary{margin-top:12px}
+.flv7-count{font-size:11px;color:#a35382;background:#fff4fa;border-radius:8px;padding:9px}
+.flv7-quicklook .studio-field-grid{gap:14px!important}
+.flv7-quicklook .studio-field-grid>*{grid-column:1/-1}
+.flv7-navigator .studio-quiet{margin:6px 6px 0 0}
+.flv7-go-pages{display:inline-flex;text-decoration:none;align-items:center}
+@media(max-width:1150px){.studio-shell.fullsite-mode{grid-template-columns:158px minmax(320px,1fr) 295px}}
+@media(max-width:900px){
+ .studio-shell.fullsite-mode{grid-template-columns:1fr 300px;display:grid}
+ .studio-shell.fullsite-mode .studio-side{grid-column:1/-1;grid-row:1;padding:10px;min-height:0}
+ .studio-shell.fullsite-mode .studio-side-head,.studio-shell.fullsite-mode .studio-side-bottom{display:none}
+ .studio-shell.fullsite-mode .studio-menu{display:flex;gap:3px;overflow-x:auto}
+ .studio-shell.fullsite-mode .studio-menu button{white-space:nowrap}
+ .studio-shell.fullsite-mode .studio-preview{grid-column:1;grid-row:2;height:650px;min-height:0;position:relative}
+ .studio-shell.fullsite-mode .studio-work{grid-column:2;grid-row:2}
+}
+@media(max-width:700px){
+ .studio-shell.fullsite-mode{display:flex;flex-direction:column}
+ .studio-shell.fullsite-mode .studio-side{order:0}
+ .studio-shell.fullsite-mode .studio-preview{order:1;height:570px;min-height:570px;padding:13px}
+ .studio-shell.fullsite-mode .studio-work{order:2;overflow:visible}
+ .studio-shell.fullsite-mode .studio-work-header{display:flex;padding:16px}
+ .studio-shell.fullsite-mode .studio-work-body{padding:16px}
+ .studio-shell.fullsite-mode .studio-preview-surface{min-height:350px}
+}
+
+.flv7-nav-row{display:grid;grid-template-columns:22px 1fr;gap:9px;align-items:end;border-top:1px solid #f4e3ec;padding:13px 0}
+.flv7-nav-row>span{font-size:11px;color:#bb7b9d;font-weight:bold}
+.flv7-nav-row .studio-field{grid-column:2}
+.flv7-nav-row .studio-quiet{grid-column:2;justify-self:start;margin:0}
+.flv7-nav-editor code{font-size:11px;background:#fff0f8;padding:2px 4px;border-radius:4px}
+.flv7-section-select{display:block;width:100%;padding:11px;text-align:left;margin:8px 0;background:#fff3f9;color:#703d62;border:1px solid #ecd5e4;border-radius:10px;font-size:11px}
+.flv7-section-select:hover{background:#f9e1ef}
+.flv7-inspector .studio-field-grid{display:grid;grid-template-columns:1fr!important}
+
+/* Keep the V6 Page Builder shortcut visible without burying selected-element inspector. */
+.studio-shell.fullsite-mode .fl-studio-switch{margin:10px 13px 0;padding:0;border:0;background:none;box-shadow:none}
+.studio-shell.fullsite-mode .fl-studio-switch-title,.studio-shell.fullsite-mode .fl-switch-current{display:none}
+.studio-shell.fullsite-mode .fl-studio-switch-options{display:block}
+.studio-shell.fullsite-mode .fl-switch-link{padding:10px 12px;border-radius:11px}
+.studio-shell.fullsite-mode .fl-switch-symbol{width:28px;height:28px;font-size:15px}
+.studio-shell.fullsite-mode .fl-switch-link small{font-size:10px}
+
+/* Integrated V6 pages/posts canvas inside the existing Studio sidebar. */
+.studio-shell.v6pages-mode{grid-template-columns:190px minmax(0,1fr)}
+.studio-shell.v6pages-mode .studio-work{grid-column:2;grid-row:1;min-width:0}
+.studio-shell.v6pages-mode .studio-preview,.studio-shell.v6pages-mode .studio-header-actions{display:none}
+.studio-shell.v6pages-mode .studio-work-header{position:relative;padding:17px 26px}
+.studio-shell.v6pages-mode .studio-work-body{max-width:none;padding:0;margin:0}
+.flv7-v6-host{min-width:0}
+.flv7-v6-note{font-size:12px;padding:13px 22px;color:#7b536d;background:#fff1f8;border-bottom:1px solid #ebcddd}
+.flv7-v6-host iframe{display:block;width:100%;height:calc(100vh - 225px);min-height:740px;border:0;background:#fffafd}
+@media(max-width:700px){.studio-shell.v6pages-mode{display:flex;flex-direction:column}.studio-shell.v6pages-mode .studio-work{width:100%}.flv7-v6-host iframe{height:850px;min-height:850px}.flv7-v6-note{padding:12px}}
+
+.studio-shell.v6pages-mode .fl-studio-switch{display:none}

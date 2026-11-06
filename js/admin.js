@@ -7,7 +7,7 @@ if (!C.supabaseUrl || !C.supabaseKey) {
 }
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
 const BUCKET = "product-images", NOIMG = "assets/favicon.png";
-const S = { tab: "products", cats: [], prods: [], faqs: [], socials: [], set: {}, q: "", cat: "all" };
+const S = { tab: "studio", cats: [], prods: [], faqs: [], socials: [], set: {}, q: "", cat: "all" };
 const catLabel = s => (S.cats.find(c => c.slug === s) || {}).label || s;
 const nextOrder = a => a.reduce((m, r) => Math.max(m, r.sort_order || 0), 0) + 10;
 const slugify = s => {
@@ -43,8 +43,8 @@ async function load() {
   const r = await Promise.all([
     sb.from("categories").select("*").order("sort_order"), sb.from("products").select("*").order("sort_order"),
     sb.from("faqs").select("*").order("sort_order"), sb.from("settings").select("*"), sb.from("social_links").select("*").order("sort_order")]);
-  const e = r.find(x => x.error); if (e) throw e.error;
-  S.cats = r[0].data; S.prods = r[1].data; S.faqs = r[2].data; S.socials = r[4].data; S.set = Object.fromEntries(r[3].data.map(x => [x.key, x.value]));
+  const e = r.slice(0,4).find(x => x.error); if (e) throw e.error;
+  S.cats = r[0].data || []; S.prods = r[1].data || []; S.faqs = r[2].data || []; S.socials = r[4].data || []; S.set = Object.fromEntries((r[3].data || []).map(x => [x.key, x.value]));
 }
 const refresh = async () => { await load(); draw(); };
 async function move(table, key, arr, list, id, dir) {
@@ -71,14 +71,15 @@ const shrink = f => new Promise((res, rej) => {
 /* ---------- shell ---------- */
 function shell() {
   app.innerHTML = `<header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
-  <main id="view"></main>
-  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>`;
+  <nav class="tabs" aria-label="Admin management areas">${[["studio", "Creative Studio"], ["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["settings", "Social & Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav><main id="view"></main>`;
 }
 function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
-  if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
-  else v.innerHTML = { categories: catView, faq: faqView, settings: setView }[S.tab]();
+  if (S.tab !== "studio") v.classList.remove("studio-view");
+  if (S.tab === "studio") { window.LUVE_STUDIO_ADMIN.mount(S, sb, toast, fail); }
+  else if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
+  else { v.classList.remove("studio-view"); v.innerHTML = { categories: catView, faq: faqView, settings: setView }[S.tab](); }
 }
 
 /* ---------- products ---------- */
@@ -212,8 +213,8 @@ const setView = () => `<div class="vh"><h1>Settings</h1></div><form class="panel
   <p class="hint" style="margin-top:10px">Add any link: Instagram, TikTok, Threads, YouTube, Shopee, or anything else. The icon is picked from the name or link, and links show in the header, footer and Contact page.</p>`;
 function socForm(s) {
   sheet(s ? "Edit link" : "New social link", `
-    <div class="field"><label>Name</label><input name="label" required maxlength="30" value="${esc(s && s.label)}"></div>
-    <div class="field"><label>Link</label><input name="url" required inputmode="url" autocapitalize="off" value="${esc(s && s.url)}"></div>`,
+    <div class="field"><label>Name</label><input name="label" required maxlength="30" placeholder="Threads" value="${esc(s && s.label)}"></div>
+    <div class="field"><label>Link</label><input name="url" required inputmode="url" autocapitalize="off" placeholder="https://www.threads.net/@from.luve" value="${esc(s && s.url)}"></div>`,
   async d => {
     const f = new FormData($("form", d)), label = f.get("label").trim(); let url = f.get("url").trim();
     if (!label || !url) throw new Error("Please fill in both fields.");
@@ -287,13 +288,32 @@ function login() {
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), b = $("button", e.target); b.disabled = true; $("#lerr").textContent = "";
     const { error } = await sb.auth.signInWithPassword({ email: f.get("e").trim(), password: f.get("p") });
-    if (error) { $("#lerr").textContent = /invalid/i.test(error.message) ? "Wrong email or password." : error.message; b.disabled = false; } else start();
+    if (error) { $("#lerr").textContent = /invalid/i.test(error.message) ? "Wrong email or password." : error.message; b.disabled = false; } else { const {data:sessionData}=await sb.auth.getSession();authorizedStart(sessionData.session); }
   };
 }
 async function start() {
   shell(); $("#view").innerHTML = '<p class="empty">Loading...</p>';
   try { await load(); draw(); } catch (e) { $("#view").innerHTML = '<p class="empty">Could not load data. Check that schema.sql was run in Supabase, then reload.</p>'; fail(e); }
 }
+async function authorizedStart(session){
+  if(!session?.user?.id)return login();
+  try{
+    const {data,error}=await sb.from('site_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();
+    if(error){
+      app.innerHTML='<div class="panel login"><h1>One-time admin security setup</h1><p>Before using the new Studio, create an approved admin account and apply the Supabase security migration. Follow <b>ADMIN-SETUP-V5.md</b> included in this project. This prevents other logged-in accounts from editing your store.</p><button class="btn" id="adminRetry">Retry security check</button></div>';
+      $('#adminRetry').onclick=()=>authorizedStart(session);
+      return;
+    }
+    if(!data){
+      app.innerHTML='<div class="panel login"><h1>Access not allowed</h1><p>Your account is not authorized to manage From.Luve. Ask the owner to approve your user ID in site_admins.</p><button class="btn" id="adminExit">Sign out</button></div>';
+      $('#adminExit').onclick=()=>sb.auth.signOut();return;
+    }
+    start();
+  }catch(err){
+    app.innerHTML='<div class="panel login"><h1>Connection error</h1><p>The administrator permission check could not complete. Please retry when Supabase is reachable.</p><button class="btn" id="adminRetry">Retry</button></div>';
+    $('#adminRetry').onclick=()=>authorizedStart(session);
+  }
+}
 sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") login(); });
-sb.auth.getSession().then(({ data }) => data.session ? start() : login());
+sb.auth.getSession().then(({ data }) => data.session ? authorizedStart(data.session) : login()).catch(()=>login());
 })();

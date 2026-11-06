@@ -1,0 +1,101 @@
+/* Published From.Luve Studio values, applied after all original brand styles. */
+body{font-size:var(--base-size,15px);font-family:var(--text,Workear,Arial,sans-serif)}
+.section{padding-top:var(--section-space,90px);padding-bottom:var(--section-space,90px)}
+.section h1,.section h2,.hero-copy h1,.page-masthead h1{font-size:calc(clamp(32px,4vw,55px)*var(--heading-scale,1))}
+.hero-copy h1{font-size:calc(clamp(42px,4.1vw,59px)*var(--heading-scale,1))}
+.page-masthead h1{font-size:calc(clamp(38px,5vw,73px)*var(--heading-scale,1))}
+.card-panel,.catalog-card,.mini-card,.step-rail article,.cat-poster{border-radius:var(--radius,24px)}
+.catalog-grid{gap:var(--product-gap,18px)}
+.button,.filter{border-radius:var(--button-radius,999px)}
+.brand{width:var(--brand-logo-width,120px)}
+.brand img{width:var(--brand-logo-width,120px)}
+.header-inner{height:var(--header-size,76px)}
+.hero-video{border-radius:var(--hero-radius,32px);overflow:hidden}
+.no-sticky-header .header{position:relative}
+.no-mobile-bag .mobile-cart-sticky,.no-announcement .announcement,.no-benefits .hero-lower,.no-hero-sticker .scene-sticker,.no-hero-caption .hero-video-tag,.no-category-labels .cat-caption,.no-breadcrumbs .breadcrumbs,.no-footer-social .footer-layout>div:last-child{display:none!important}
+[hidden]{display:none!important}
+@media(max-width:750px){
+ .brand,.brand img{width:min(var(--brand-logo-width,120px),108px)}
+ .header-inner{height:66px}
+ .header .nav{top:66px}
+ .section{padding-top:clamp(44px,calc(var(--section-space,90px)*.64),78px);padding-bottom:clamp(44px,calc(var(--section-space,90px)*.64),78px)}
+ .hero-copy h1{font-size:calc(clamp(38px,10vw,54px)*var(--heading-scale,1))}
+ .section h2{font-size:calc(clamp(28px,7vw,43px)*var(--heading-scale,1))}
+}
+.studio-custom-layout{display:grid;grid-template-columns:1fr;gap:35px;align-items:center;min-height:170px}
+.studio-custom-layout.has-photo{grid-template-columns:1fr 1fr}
+.studio-custom-layout h2{font-size:calc(clamp(30px,4vw,54px)*var(--heading-scale,1));margin:12px 0 15px}
+.studio-custom-layout p{max-width:570px;line-height:1.8;margin:0 0 24px;color:var(--ink)}
+.studio-custom-layout img{width:100%;max-height:480px;object-fit:contain;border:12px solid #fff;border-radius:var(--radius,24px);background:#fff}
+.studio-custom-cta .studio-custom-layout{text-align:center;justify-items:center}
+.studio-custom-cta .studio-custom-layout p{margin-inline:auto}
+@media(max-width:750px){.studio-custom-layout.has-photo{grid-template-columns:1fr}.studio-custom-layout img{max-height:300px}}
+
+/* V5 mobile header fix V2: center the ORIGINAL square transparent logo correctly. */
+@media (max-width: 750px) {
+  .header .header-inner {
+    --mobile-header-height: clamp(72px, var(--header-size, 76px), 82px);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--mobile-header-height);
+    min-height: var(--mobile-header-height);
+    gap: 0;
+  }
+
+  .header .header-inner > .mobile-menu {
+    display: grid;
+    flex: 0 0 42px;
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Geometric center of the screen, independent from uneven left/right icons. */
+  .header .header-inner > a.brand {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: clamp(130px, calc(var(--brand-logo-width, 120px) * 1.13), 158px);
+    height: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+  }
+
+  /* luve-logo.png is 800 x 800; its colored artwork is only in the middle.
+     Do not set a short fixed height with object-fit:contain: it shrinks the logo. */
+  .header .header-inner > a.brand img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    flex: 0 0 auto;
+  }
+
+  .header .header-inner > .tools {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    gap: 1px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .header .nav { top: var(--mobile-header-height); }
+}
+@media (max-width: 355px) {
+  .header .header-inner > a.brand { width: 118px; }
+  .header .header-inner > .tools .iconbtn { width: 36px; }
+}
