@@ -1,11 +1,53 @@
-/* Non-invasive shortcut: only shown after the existing V5 admin shell is visible. */
+/* From.Luve unified Studio navigation — staging bridge, not a new login.
+   Keeps V5 original website editing and V6 page builder under one Admin Studio.
+   It does not change Supabase tables, writes or the original storefront. */
 (() => {
   'use strict';
-  const app=document.getElementById('app');if(!app)return;
-  const inject=()=>{
-    const bar=app.querySelector('.top-bar');if(!bar||bar.querySelector('#fromluveV6Link'))return;
-    const a=document.createElement('a');a.id='fromluveV6Link';a.href='studio-v6.html';a.className='link';a.textContent='V6 Builder (Beta)';a.setAttribute('aria-label','Open Creative Studio V6 visual website builder');
-    bar.insertBefore(a,bar.querySelector('[data-a="out"]'));
-  };
-  const observer=new MutationObserver(inject);observer.observe(app,{childList:true,subtree:true});inject();
+  const app = document.getElementById('app');
+  if (!app) return;
+
+  function sync() {
+    // A single Studio tab is the entry point for both editors.
+    const studioTab = app.querySelector('.tabs [data-t="studio"]');
+    if (studioTab && studioTab.textContent !== 'Studio') studioTab.textContent = 'Studio';
+
+    // Remove the legacy duplicate top bar shortcut if the older entry ran.
+    app.querySelector('#fromluveV6Link')?.remove();
+
+    const work = app.querySelector('#view.studio-view .studio-work');
+    if (!work || work.querySelector('#fromluveUnifiedStudio')) return;
+
+    // Install above the V5 controls; the V5 studio itself is fully functional.
+    const controls = work.querySelector('.studio-work-body');
+    if (!controls) return;
+    const section = document.createElement('section');
+    section.id = 'fromluveUnifiedStudio';
+    section.className = 'fl-studio-switch';
+    section.setAttribute('aria-label', 'Studio editing modes');
+    section.innerHTML = `
+      <div class="fl-studio-switch-title">
+        <span class="fl-switch-kicker">ONE ADMIN · TWO CREATIVE TOOLS</span>
+        <strong>Your From.Luve Studio</strong>
+        <p>Manage the original shop and create new pages from one admin account.</p>
+      </div>
+      <div class="fl-studio-switch-options" role="group" aria-label="Choose editing mode">
+        <span class="fl-switch-current" aria-current="page">
+          <span class="fl-switch-symbol" aria-hidden="true">♡</span>
+          <span><b>Original website</b><small>Homepage, design, sections, header &amp; footer</small></span>
+          <span class="fl-switch-active">Open</span>
+        </span>
+        <a class="fl-switch-link" href="studio-v6.html" aria-label="Open Page Builder for new pages and journal posts">
+          <span class="fl-switch-symbol" aria-hidden="true">✦</span>
+          <span><b>Visual Page Builder</b><small>New pages, posts &amp; canvas editor</small></span>
+          <span class="fl-switch-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>`;
+    work.insertBefore(section, controls);
+  }
+
+  // V5 redraws its studio as the admin tab changes and draft controls update.
+  // We only watch direct #app DOM changes and reinsert when the studio is remounted.
+  const observer = new MutationObserver(sync);
+  observer.observe(app, { childList: true, subtree: true });
+  sync();
 })();
