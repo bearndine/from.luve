@@ -31,51 +31,71 @@ body{font-size:var(--base-size,15px);font-family:var(--text,Workear,Arial,sans-s
 .studio-custom-cta .studio-custom-layout p{margin-inline:auto}
 @media(max-width:750px){.studio-custom-layout.has-photo{grid-template-columns:1fr}.studio-custom-layout img{max-height:300px}}
 
-
-/* V5 mobile header correction: optically larger original logo, geometrically centered. */
+/* V5 mobile header fix V2: center the ORIGINAL square transparent logo correctly. */
 @media (max-width: 750px) {
-  .header-inner {
+  .header .header-inner {
+    --mobile-header-height: clamp(72px, var(--header-size, 76px), 82px);
     position: relative;
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
-    align-items: center;
-    min-height: 72px;
-    height: 72px;
-    gap: 8px;
-  }
-  .header-inner > .mobile-menu { grid-column: 1; justify-self: start; }
-  .header-inner > .brand {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 124px;
-    height: 62px;
-    max-width: none;
-    margin: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
-    z-index: 1;
+    justify-content: space-between;
+    height: var(--mobile-header-height);
+    min-height: var(--mobile-header-height);
+    gap: 0;
   }
-  .header-inner > .brand img {
-    display: block;
-    width: 124px;
+
+  .header .header-inner > .mobile-menu {
+    display: grid;
+    flex: 0 0 42px;
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Geometric center of the screen, independent from uneven left/right icons. */
+  .header .header-inner > a.brand {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: clamp(130px, calc(var(--brand-logo-width, 120px) * 1.13), 158px);
+    height: 100%;
     max-width: none;
-    height: 62px;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+  }
+
+  /* luve-logo.png is 800 x 800; its colored artwork is only in the middle.
+     Do not set a short fixed height with object-fit:contain: it shrinks the logo. */
+  .header .header-inner > a.brand img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-width: none;
     max-height: none;
     object-fit: contain;
+    flex: 0 0 auto;
   }
-  .header-inner > .tools {
-    grid-column: 3;
-    justify-self: end;
+
+  .header .header-inner > .tools {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    gap: 1px;
     position: relative;
     z-index: 2;
   }
-  .header .nav { top: 72px; }
+
+  .header .nav { top: var(--mobile-header-height); }
 }
-@media (max-width: 360px) {
-  .header-inner > .brand,
-  .header-inner > .brand img { width: 108px; }
-  .header-inner > .tools .iconbtn { width: 36px; }
+@media (max-width: 355px) {
+  .header .header-inner > a.brand { width: 118px; }
+  .header .header-inner > .tools .iconbtn { width: 36px; }
 }
