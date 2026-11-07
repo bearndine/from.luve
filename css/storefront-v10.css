@@ -339,3 +339,10 @@ body.v6-public .v6-site-foot{background:linear-gradient(180deg,#FFF9F7,#FFFEFC)}
  #site .footer-layout>div:last-child>a,#site .footer-layout>div:last-child>.social-pending{display:inline-flex;width:auto;margin:4px 16px 4px 0;white-space:nowrap}
  #site .footer-bottom{gap:3px;margin-top:18px;padding-top:12px;font-size:10px}
 }
+/* Keep the desktop hero CTA in the first screen. */
+@media(min-width:751px){
+ #site .hero-copy{max-width:600px}
+ #site .hero-copy h1{max-width:15ch;font-size:clamp(42px,4.65vw,66px);line-height:1.01;margin:18px 0 16px;letter-spacing:-.018em}
+ #site .hero-copy p{max-width:38ch;font-size:clamp(16px,1.12vw,18px);line-height:1.62}
+ #site .hero-grid{min-height:clamp(430px,48vw,620px)}
+}
