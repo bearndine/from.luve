@@ -32,8 +32,9 @@ Use the original From.Luve logo, `assets/hero.gif`, BubbleGum and Workear fonts,
 ## Included project areas
 
 - `assets/`, `fonts/`: original brand and product assets
-- `css/`, `js/`: storefront, Admin, and Studio
+- `css/`, `js/`: storefront, Admin, and Studio; Motion.js adds a subtle floating hero, pointer tilt, and hover feedback on public pages
 - `supabase/`: existing setup SQL and migrations; do not run against Production without a reviewed migration plan
 - `tests/`: automated checks
 - `docs/`: review notes and staging/security guides
+
 
