@@ -60,10 +60,10 @@
             const unique=new Set; base.layout.sections=[...entries,...original.filter(x=>!entries.some(v=>v.id===x.id))].filter(x=>!unique.has(x.id)&&unique.add(x.id)).map(x=>available.includes(x.id)?{id:x.id,enabled:!!x.enabled}:{...x,enabled:!!x.enabled});
           }
         }else if(group==='layout'&&key==='sectionStyles'&&val&&typeof val==='object'&&!Array.isArray(val)){
-          const palette=['#E77ABB','#F5ACCC','#D1D193','#C7EBF9','#4A2B45','#FBD6E6','#FFE9A8','#FFFFFF'];
+          const palette=['#E77ABB','#F5ACCC','#D1D193','#C7EBF9','#4A2B45','#FBD6E6','#FFE9A8','#FFFFFF','linear-gradient(135deg,#FBD6E6 0%,#F5ACCC 100%)','linear-gradient(135deg,#C7EBF9 0%,#FFFFFF 100%)','linear-gradient(135deg,#FFE9A8 0%,#FBD6E6 100%)','linear-gradient(135deg,#D1D193 0%,#FFFFFF 100%)'];
           for(const [id,style] of Object.entries(val).slice(0,120)){
             if(!/^(index|catalog|product|cart|about|faq|contact)\/(hero|featured|categories|spotlight|journey|brand-story|custom-[a-z0-9-]{4,40}|site-[a-z0-9-]{4,50})$/.test(id)||!style||typeof style!=='object')continue;
-            base.layout.sectionStyles[id]={desktop:['compact','comfortable','spacious'].includes(style.desktop)?style.desktop:'comfortable',mobile:['compact','comfortable','spacious'].includes(style.mobile)?style.mobile:'comfortable',background:palette.includes(String(style.background).toUpperCase())?String(style.background).toUpperCase():'',hideDesktop:style.hideDesktop===true,hideMobile:style.hideMobile===true};
+            base.layout.sectionStyles[id]={desktop:['compact','comfortable','spacious'].includes(style.desktop)?style.desktop:'comfortable',mobile:['compact','comfortable','spacious'].includes(style.mobile)?style.mobile:'comfortable',background:palette.find(value=>value.toLowerCase()===String(style.background).toLowerCase())||'',hideDesktop:style.hideDesktop===true,hideMobile:style.hideMobile===true};
           }
         }else if(group==='layout'&&key==='mediaMeta'&&val&&typeof val==='object'){
           for(const id of ['spotlightImage','aboutImage']){const m=val[id];if(m&&typeof m==='object')base.layout.mediaMeta[id]={alt:String(m.alt||'').slice(0,180),fit:m.fit==='cover'?'cover':'contain',position:['center','top','bottom','left','right'].includes(m.position)?m.position:'center'};}

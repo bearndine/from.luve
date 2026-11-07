@@ -1,25 +1,24 @@
-# From.Luve V10 UX direction
+# From.Luve V10 — arah pengalaman storefront
 
-## Reference read
+## Arah visual
 
-The Egonex screenshots show a floating capsule navigation, a cinematic full-screen opening, a continuous pastel atmosphere, a chapter rail for a long product story, large split demonstrations, and spacious accordions near the footer. The PDF captures the opening animation only partially, which makes the first screen look empty. The live page communicates the intended experience more clearly.
+Storefront membawa kesan handmade berkualitas melalui komposisi editorial, ruang yang lega, hierarki produk yang tegas, serta atmosfer warna pastel yang menyatu antarbagian. Aksen cute muncul sebagai detail kecil agar produk dan materialnya tetap menjadi fokus.
 
-## From.Luve adaptation
+## Prinsip pengalaman
 
-- Keep the real From.Luve logo, BubbleGum and Workear, official pink-led palette, product photographs, and the original 38-frame `assets/hero.gif`.
-- Use the GIF and a warm pink ambient field to give the first screen a clear focal point and a visible shopping/story action.
-- Use a compact floating header and a reading-progress line to orient shoppers without obscuring the page.
-- Add an in-page chapter rail on Home for favorites, collections, brand story, and shopping steps. It follows the section currently in view and remains horizontally usable on mobile.
-- Keep catalogue filters, sorting, and a quick search together in a reachable toolbar; preserve URL query parameters and native form behavior.
-- Give product detail a clear visual-to-purchase sequence and keep the desktop purchase panel near the viewport while the buyer reads.
-- Show bag, review, and WhatsApp as explicit checkout stages while preserving the current WhatsApp checkout and cart data behavior.
-- Use a continuous background transition between existing sections, with cards and editorial panels providing clear reading surfaces.
-- Keep the shared From.Luve brand statement immediately before the footer on public pages.
+- Pertahankan logo resmi, font BubbleGum dan Workear, palet warna brand, foto produk autentik, serta GIF hero asli 38 frame.
+- Header ringan dan mudah dijangkau; transisinya tidak menghalangi navigasi.
+- Homepage memperkenalkan brand, menampilkan produk unggulan, koleksi, cerita, dan langkah belanja dalam alur yang mudah dipahami.
+- Shop menjaga pencarian, filter, sorting, dan katalog tetap mudah digunakan pada layar kecil.
+- Detail produk mengutamakan foto asli, informasi penting, pilihan produk, dan aksi tambah ke keranjang.
+- Keranjang tetap menggunakan checkout WhatsApp yang sudah ada.
+- Gerak dibuat lembut dan hemat, dengan dukungan pengaturan reduced motion.
+- Brand story tetap berada sebelum footer di semua halaman publik.
 
-## Out of scope
+## Batas perubahan
 
-No changes to database schema or data, product content, inventory, Admin permissions, checkout destination, official media, fonts, or hosting architecture. The V10 CSS and JS files are loaded only on public storefront and public V6 pages; Admin and Studio screens do not load the new experience layer.
+Penyegaran ini hanya menyentuh pengalaman website publik. Admin/Studio, Supabase, data produk, stok, pengaturan, akun admin, skema database, dan arsitektur hosting tidak menjadi sasaran perubahan visual ini.
 
-## Before release
+## Pemeriksaan sebelum rilis
 
-Open the V10 folder through a local static server and inspect desktop and mobile. Check Home chapter navigation, catalogue search/filter/sort, product selection and add-to-bag, cart quantities and WhatsApp link, FAQ, header/menu/search, Admin, and reduced-motion behavior. No Production database changes are needed for this UI layer.
+Periksa homepage dan katalog pada desktop serta ponsel. Pastikan navigasi, pencarian/filter/sort, detail produk, varian, keranjang, tautan WhatsApp, FAQ, serta mode reduced motion tetap berjalan. Tidak diperlukan perubahan database untuk penyegaran UI.

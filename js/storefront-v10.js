@@ -34,40 +34,44 @@
     const main = root.querySelector('main');
     const hero = main?.querySelector('.hero-shell');
     if (!hero || main.querySelector('.home-chapters')) return;
-    const labels = [
-      ['featured', 'The edit'],
-      ['categories', 'Collections'],
-      ['spotlight', 'Little story'],
-      ['journey', 'How to shop']
-    ];
-    const list = labels.map(([key, label], index) => {
+    const sections = [
+      ['featured', 'The edit'], ['categories', 'Collections'],
+      ['spotlight', 'Little story'], ['journey', 'How to shop']
+    ].map(([key, label]) => {
       const section = main.querySelector(`[data-home-section="${key}"]`);
-      if (!section) return '';
+      if (!section) return null;
       if (!section.id) section.id = `home-${key}`;
-      return `<a href="#${section.id}"><small>0${index + 1}</small><span>${label}</span></a>`;
-    }).join('');
-    if (!list) return;
+      return { section, label };
+    }).filter(Boolean);
+    if (!sections.length) return;
     const nav = document.createElement('nav');
     nav.className = 'home-chapters';
     nav.setAttribute('aria-label', 'Explore the From.Luve homepage');
-    nav.innerHTML = list;
+    nav.innerHTML = sections.map(({ section, label }, index) =>
+      `<a href="#${section.id}"><small>0${index + 1}</small><span>${label}</span></a>`
+    ).join('');
     hero.insertAdjacentElement('afterend', nav);
-    const sections = [...nav.querySelectorAll('a')].map(link => document.querySelector(link.hash)).filter(Boolean);
-    sectionObserver?.disconnect();
-    if ('IntersectionObserver' in window && !reduced.matches) {
-      sectionObserver = new IntersectionObserver(entries => {
-        const current = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!current) return;
-        nav.querySelectorAll('a').forEach(link => {
-          const active = link.hash === `#${current.target.id}`;
-          if (active) link.setAttribute('aria-current', 'location');
-          else link.removeAttribute('aria-current');
-        });
-      }, { rootMargin: '-25% 0px -50% 0px', threshold: [0, .02, .08] });
-      sections.forEach(section => sectionObserver.observe(section));
-    }
+    const links = [...nav.querySelectorAll('a')];
+    let frame = 0;
+    const updateCurrent = () => {
+      frame = 0;
+      const marker = Math.min(260, Math.max(150, Math.round(innerHeight * 0.24)));
+      let current = 0;
+      sections.forEach(({ section }, index) => {
+        if (section.getBoundingClientRect().top <= marker) current = index;
+      });
+      links.forEach((link, index) => {
+        if (index === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    const scheduleUpdate = () => {
+      if (!frame) frame = requestAnimationFrame(updateCurrent);
+    };
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    updateCurrent();
   }
-
   function addCatalogSearch(root) {
     const toolbar = root.querySelector('.catalog-toolbar');
     if (!toolbar || toolbar.querySelector('.catalog-search')) return;
@@ -99,7 +103,6 @@
     const root = document.getElementById('site');
     if (!root) return;
     addProgress();
-    addChapters(root);
     addCatalogSearch(root);
     addCartSteps(root);
     clarifyCurrentLocation(root);
