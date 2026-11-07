@@ -117,7 +117,7 @@ import { animate } from 'https://cdn.jsdelivr.net/npm/motion@14.10.0/mini/+esm';
       summary.dataset.motionSvg = 'true';
       summary.addEventListener('click', () => {
         const glyph = summary.querySelector('svg, .accordion-icon, .faq-icon');
-        if (glyph && !reduced.matches) play(glyph, { rotate: summary.parentElement?.open ? 0 : 90, scale: [1, 1.12, 1] }, { duration: .3, ease: 'easeOut' });
+        if (glyph && !reduced.matches) play(glyph, { rotate: summary.parentElement?.open ? '0deg' : '90deg', scale: [1, 1.12, 1] }, { duration: .3, ease: 'easeOut' });
       });
     });
   }
@@ -156,7 +156,7 @@ import { animate } from 'https://cdn.jsdelivr.net/npm/motion@14.10.0/mini/+esm';
     gallery.addEventListener('pointerup', event => {
       if (startX === null || Math.abs(event.clientX - startX) < 46) { startX = null; return; }
       const direction = event.clientX < startX ? -1 : 1; startX = null;
-      play(image, { x: [0, direction * 8, 0], rotate: [0, direction * .7, 0] }, { duration: .34, ease: 'easeOut' });
+      play(image, { x: [0, direction * 8, 0], rotate: ['0deg', String(direction * .7) + 'deg', '0deg'] }, { duration: .34, ease: 'easeOut' });
     });
     gallery.addEventListener('pointercancel', () => { startX = null; });
   }
@@ -167,7 +167,7 @@ import { animate } from 'https://cdn.jsdelivr.net/npm/motion@14.10.0/mini/+esm';
       icon.dataset.motionDraw = 'true';
       if (!fineHover.matches) return;
       icon.addEventListener('pointerenter', () => {
-        if (!reduced.matches) play(icon, { rotate: [-8, 8, 0], scale: [1, 1.16, 1] }, { duration: .5, ease: 'easeOut' });
+        if (!reduced.matches) play(icon, { rotate: ['-8deg', '8deg', '0deg'], scale: [1, 1.16, 1] }, { duration: .5, ease: 'easeOut' });
       }, { passive: true });
     });
   }
