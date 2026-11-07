@@ -1,40 +1,64 @@
-# From.Luve V9
+# From.Luve — Website V10
 
-Static storefront and Admin / Creative Studio for From.Luve. Built with HTML, CSS, vanilla JavaScript, Supabase, and Vercel.
+Website toko From.Luve berbasis HTML, CSS, dan JavaScript vanilla. Katalog memakai Supabase; hosting dan preview deployment memakai Vercel.
 
-## Start here
+## Mulai di komputer
 
-- Storefront: `index.html`
-- Admin: `admin.html`
-- V6 pages and journal: `page-v6.html`, `journal-v6.html`
-- Google indexing and SEO setup: `docs/GOOGLE-SEO.md`
-- Current V9 enhancement and QA notes: `docs/V9-STUDIO-REVIEW.md`
-- Previous UI notes: `docs/V9-UI-ENHANCEMENT.md`
-- Admin security setup: `ADMIN-SETUP-V5.md`
-- V6 staging setup (only when staging V6 features): `docs/V6-SETUP.md`
+Jalankan dari folder project di PowerShell:
 
-Run locally with a static HTTP server, for example `python -m http.server 8000`, then open `http://localhost:8000/`.
+```powershell
+py -m http.server 8000
+```
 
-## GitHub and Vercel migration
+Buka `http://localhost:8000/`. Halaman Admin tersedia di `http://localhost:8000/admin.html`. Tekan `Ctrl+C` di PowerShell untuk menghentikan server.
 
-1. Sign in to GitHub as `bearndine`. Create a new feature branch from the repository's current `main` before uploading these files. Do not reuse/force-push a branch authored by another account.
-2. Upload this folder's project files to that feature branch. Do not include `.git`, `.agents`, `node_modules`, `.env`, or secrets. Commit the changes while signed in as `bearndine`.
-3. Connect the feature branch to a Vercel Preview deployment. Review the preview on desktop and mobile before any merge or Production deployment.
-4. Preserve the existing Vercel environment variables and Supabase Production project. This UI update does not call for resetting, seeding, or migrating the Production database. Do not run `supabase/seed.sql`, `supabase/schema.sql`, or any migration against Production as part of this upload.
-5. If a separate V6 staging Supabase project needs initial setup, read `docs/V6-SETUP.md` and run only the documented V6 migration against that staging project. Never put a Supabase `service_role` key in frontend code.
-6. Before release, verify catalog, products, cart, WhatsApp checkout, public pages, and Admin in the correct staging environment. Keep a recoverable database backup and the previous Vercel deployment for rollback.
-7. Merge through a reviewed Pull Request only after the repository owner approves the Preview. Do not force-push to `main`.
+## Struktur project
 
-## Brand assets and data
+```text
+.
+├── assets/                 Logo, GIF hero, foto produk, dan favicon
+├── css/                    Gaya storefront, Admin, dan Studio
+├── docs/                   Panduan SEO, setup, dan catatan rilis
+│   └── archive-*.md        Catatan implementasi versi terdahulu
+├── fonts/                  Font resmi From.Luve
+├── js/                     Storefront, katalog, Admin, dan Studio
+├── supabase/               Skema dan migrasi database yang tersedia
+├── tests/                  Pemeriksaan otomatis dan browser QA
+├── tools/diagnostics/      Pemeriksa koneksi Supabase read-only
+├── index.html              Homepage
+├── catalog.html            Katalog produk
+├── about.html              Our Story
+├── faq.html                FAQ
+├── contact.html            Contact
+├── product.html            Detail produk
+├── cart.html               Keranjang dan alur checkout
+├── admin.html              Admin dan Full-Site Studio
+├── sitemap.xml             Sitemap untuk mesin pencari
+└── robots.txt              Aturan crawling
+```
 
-Use the original From.Luve logo, `assets/hero.gif`, BubbleGum and Workear fonts, authentic product images, and official brand palette. The hero GIF and protected assets must remain unchanged. Do not delete or replace existing Supabase products, settings, admin users, or Storage objects as a cleanup step.
+## Halaman dan pengelolaan
 
-## Included project areas
+Halaman utama publik adalah Home, Shop, Our Story, FAQ, dan Contact. Admin/Studio dibuka melalui `admin.html`; halaman Admin tidak dimaksudkan untuk diindeks mesin pencari. Halaman `page-v6.html` dan `journal-v6.html` mendukung fitur konten V6 yang sudah ada.
 
-- `assets/`, `fonts/`: original brand and product assets
-- `css/`, `js/`: storefront, Admin, and Studio; Motion.js adds a subtle floating hero, pointer tilt, and hover feedback on public pages
-- `supabase/`: existing setup SQL and migrations; do not run against Production without a reviewed migration plan
-- `tests/`: automated checks
-- `docs/`: review notes and staging/security guides
+Checker di `tools/diagnostics/supabase-check.html` hanya membaca status tabel dan ditandai `noindex`. Gunakan hanya untuk pemeriksaan yang memang diperlukan; jangan jadikan alat itu sebagai bukti bahwa izin tulis atau kebijakan akses Admin sudah benar.
 
+## Upload dan preview Vercel
 
+1. Buat branch kerja baru dari branch utama repository.
+2. Unggah isi folder project ini ke branch tersebut. Jangan unggah folder `.git`, file `.env`, kredensial, atau folder dependency lokal.
+3. Buat Vercel Preview untuk branch dan periksa tampilan desktop serta ponsel sebelum rilis.
+4. Pastikan navigasi, katalog, pencarian/filter, detail produk, keranjang, checkout WhatsApp, dan login Admin tetap bekerja.
+5. Gabungkan ke branch utama hanya setelah Preview disetujui pemilik repository.
+
+## Data dan aset yang dilindungi
+
+- Project memakai koneksi Supabase yang sudah dikonfigurasi. Jangan reset, seed ulang, atau menjalankan migrasi ke Production sebagai bagian dari perubahan tampilan.
+- Jangan menaruh `service_role` atau secret key di JavaScript frontend. Simpan konfigurasi rahasia di pengaturan environment server bila memang diperlukan.
+- Pertahankan logo resmi, `assets/hero.gif`, font BubbleGum dan Workear, foto produk asli, isi produk, serta palet resmi From.Luve.
+- Perubahan di folder `supabase/` bukan langkah upload rutin. Tinjau target project dan dampak migrasi sebelum menjalankan SQL apa pun.
+- Panduan terkait: [SEO dan Google Search Console](docs/GOOGLE-SEO.md), [setup V6](docs/V6-SETUP.md), [setup keamanan Admin](ADMIN-SETUP-V5.md).
+
+## Catatan teknis
+
+Project ini tidak memerlukan proses build untuk storefront. `vercel.json` mengatur URL bersih dan header cache. Sebelum mengganti atau menghapus berkas, periksa pemanggilan dari HTML dan JavaScript agar fitur Admin, Studio, dan halaman publik tetap terhubung.
