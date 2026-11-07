@@ -168,11 +168,46 @@ function applyExtraPageSections(){
    main.appendChild(el);
  }
 }
-function applySeo(){const cfg=studio().seo||{};const names={index:'homeTitle',catalog:'catalogTitle',product:'productTitle',about:'aboutTitle',faq:'faqTitle',contact:'contactTitle',cart:'cartTitle'};
- document.title=String(cfg[names[page]]||'From.Luve')+' | '+String(cfg.siteTitle||'From.Luve');
- let m=document.querySelector('meta[name=description]');if(!m){m=document.createElement('meta');m.name='description';document.head.append(m);}m.content=String(cfg.defaultDescription||'From.Luve accessories.').slice(0,300);
+function applySeo(){
+ const cfg=studio().seo||{};
+ const defs={
+  index:{title:'Handmade Bracelets, Keychains & Stickers',description:'Discover colorful bracelets, cute keychains and stickers from From.Luve. Little accessories with messages of self-love, comfort and positivity for everyday joy.',canonical:'/'},
+  catalog:{title:'Shop Bracelets, Keychains & Stickers',description:'Shop colorful bracelets, cute keychains and stickers from From.Luve. Find a little favorite made to bring comfort, self-love and joy to everyday moments.',canonical:'/catalog.html'},
+  product:{title:'Handmade Accessories & Gifts',description:'Explore colorful From.Luve accessories, including bracelets, cute keychains and stickers made for everyday joy.',canonical:'/product.html'},
+  about:{title:'Our Story',description:'Meet From.Luve, a colorful little world of accessories and thoughtful reminders created to make self-love, comfort and everyday kindness feel more approachable.',canonical:'/about.html'},
+  faq:{title:'FAQs',description:'Find answers about ordering From.Luve accessories, product availability, payment, delivery and contacting us on WhatsApp.',canonical:'/faq.html'},
+  contact:{title:'Contact From.Luve',description:'Questions about From.Luve products, orders or collaborations? Find our social channels and get in touch with us on WhatsApp.',canonical:'/contact.html'},
+  cart:{title:'Your Bag',description:'Review the From.Luve pieces in your shopping bag before sending your order through WhatsApp.',canonical:'/cart.html'}
+ };
+ const names={index:'homeTitle',catalog:'catalogTitle',product:'productTitle',about:'aboutTitle',faq:'faqTitle',contact:'contactTitle',cart:'cartTitle'};
+ const oldTitles={index:'Home',catalog:'Shop',product:'Product',about:'About',faq:'FAQ',contact:'Contact',cart:'Your Bag'};
+ const base=defs[page]||defs.index;
+ let pageTitle=String(cfg[names[page]]||'').trim();
+ if(!pageTitle||pageTitle===oldTitles[page])pageTitle=base.title;
+ let description=base.description;
+ const oldDescription='Explore handmade bracelets, cute keychains and stickers by From.Luve.';
+ if(page==='index'&&cfg.defaultDescription&&cfg.defaultDescription!==oldDescription)description=String(cfg.defaultDescription);
+ let canonical='https://www.fromluveaccessories.com'+base.canonical;
+ if(page==='product'){
+  const id=new URLSearchParams(location.search).get('id');
+  const item=byId(id)||items[0];
+  if(item){pageTitle=item.plain;const detail=String(item.desc||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();if(detail)description=(item.plain+' from From.Luve. '+detail).slice(0,300);}
+  if(id)canonical+='?id='+encodeURIComponent(id);
+ }
+ const title=pageTitle+' | '+String(cfg.siteTitle||'From.Luve');
+ document.title=title;
+ const metaName=(name,value)=>{let el=document.querySelector('meta[name="'+name+'"]');if(!el){el=document.createElement('meta');el.name=name;document.head.append(el);}el.content=String(value).slice(0,300);};
+ const metaProp=(name,value)=>{let el=document.querySelector('meta[property="'+name+'"]');if(!el){el=document.createElement('meta');el.setAttribute('property',name);document.head.append(el);}el.content=String(value).slice(0,300);};
+ metaName('description',description);
+ let canonicalEl=document.querySelector('link[rel="canonical"]');if(!canonicalEl){canonicalEl=document.createElement('link');canonicalEl.rel='canonical';document.head.append(canonicalEl);}canonicalEl.href=canonical;
+ metaProp('og:title',title);metaProp('og:description',description);metaProp('og:url',canonical);
+ if(page==='product'){const id=new URLSearchParams(location.search).get('id'),item=byId(id)||items[0];if(item&&item.img){try{const imageUrl=new URL(item.img,'https://www.fromluveaccessories.com/');if(imageUrl.protocol==='https:'){metaProp('og:image',imageUrl.href);metaName('twitter:image',imageUrl.href);}}catch{}}}
+ metaName('twitter:title',title);metaName('twitter:description',description);
+ if(page==='cart')metaName('robots','noindex,follow');
 }
 function render(){const root=$('#site');root.innerHTML='<a class="skip-to-content" href="#main-content">Skip to content</a>'+header()+({index:home,catalog,product,cart:cartPage,about,faq,contact}[page]||home)()+(window.LUVE_BRAND_STORY?.render(t)||'')+footer();const main=$('main');if(main){main.id='main-content';main.tabIndex=-1;}applySectionVisibility();applyExtraPageSections();window.LUVE_SURFACE?.apply();applySeo();bind();updateBag();window.dispatchEvent(new Event('flsite:rendered'));}
 async function init(){cartLoad();const fallback=window.PRODUCTS||[];items=cleanList(fallback);applyAppearance();render();try{await Promise.race([window.LUVE_READY||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,6500))]);const live=cleanList(window.PRODUCTS||[]);items=window.LUVE_DATA_OK?live:(live.length?live:cleanList(fallback));applyAppearance();render()}catch(e){console.warn('Fallback shop data used',e)}}
 window.LUVE_STOREFRONT_RENDER=render;document.addEventListener('DOMContentLoaded',init);window.addEventListener('scroll',()=>document.body.classList.toggle('scrolled',window.scrollY>420),{passive:true});
 })();
+
+

@@ -21,9 +21,16 @@ try{
   if(sharedError)console.warn('Shared V6 templates unavailable:',sharedError.message);
   const opts={products:products||[],productsLoaded:!productError,device:window.innerWidth<=600?'mobile':window.innerWidth<=1000?'tablet':'desktop'};
   const doc=B.normalizeDocument(data.document);
-  document.title=data.title+' | From.Luve';
-  const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=doc.seo.description||'From.Luve, with luve.';
-  if(doc.seo.noindex){const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.append(robots);}
+   document.title=data.title+' | From.Luve';
+  const seoDescription=doc.seo.description||'Explore this From.Luve story or page.';
+  let meta=document.querySelector('meta[name="description"]');if(meta)meta.content=seoDescription;
+  const canonical=document.querySelector('link[rel="canonical"]')||document.head.appendChild(Object.assign(document.createElement('link'),{rel:'canonical'}));
+  canonical.href='https://www.fromluveaccessories.com/page-v6.html?slug='+encodeURIComponent(data.slug);
+  let robots=document.querySelector('meta[name="robots"]');
+  if(doc.seo.noindex){if(!robots){robots=document.createElement('meta');robots.name='robots';document.head.append(robots);}robots.content='noindex,nofollow';}
+  else if(robots)robots.remove();
+  const setProp=(name,value)=>{let el=document.querySelector('meta[property="'+name+'"]');if(!el){el=document.createElement('meta');el.setAttribute('property',name);document.head.append(el);}el.content=value;};
+  setProp('og:title',document.title);setProp('og:description',seoDescription);setProp('og:url',canonical.href);
   B.renderDocument(doc,main,opts);
   (shared||[]).forEach(item=>{try{const d=B.normalizeDocument(item.document),host=document.getElementById(item.kind==='header'?'v6header':'v6footer');if(host){host.className='v6-public-content';B.renderDocument(d,host,opts);}}catch(e){console.warn('Invalid shared template:',e);}});
  }else if(journal){
@@ -40,3 +47,4 @@ try{
  }
 }catch(error){console.error('V6 public page:',error);show(main||journal,'Could not load this page','Please try again later. The main From.Luve shop is still available.');}
 })();
+

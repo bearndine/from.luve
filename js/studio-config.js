@@ -41,7 +41,7 @@
     },
     media:{featuredProduct:'',spotlightProduct:'',aboutProduct:'',categoryBracelet:'',categoryKeychain:'',categorySticker:'',spotlightImage:'',aboutImage:''},
     commerce:{priceRequest:'Price on request',cartNotice:'Shipping and final total are confirmed with From.Luve.',waGreeting:'Halo From.Luve! Aku ingin pesan ♡',waClosing:'Mohon konfirmasi pesanan dan total akhirnya.',notePlaceholder:'Anything you would like us to know?',defaultSort:'featured'},
-    seo:{siteTitle:'From.Luve',defaultDescription:'Explore handmade bracelets, cute keychains and stickers by From.Luve.',homeTitle:'Home',catalogTitle:'Shop',productTitle:'Product',aboutTitle:'About',faqTitle:'FAQ',contactTitle:'Contact',cartTitle:'Your Bag'}
+    seo:{siteTitle:'From.Luve',defaultDescription:'Discover colorful bracelets, cute keychains and stickers from From.Luve. Little accessories with messages of self-love, comfort and positivity for everyday joy.',homeTitle:'Handmade Bracelets, Keychains & Stickers',catalogTitle:'Shop Bracelets, Keychains & Stickers',productTitle:'Handmade Accessories & Gifts',aboutTitle:'Our Story',faqTitle:'FAQs',contactTitle:'Contact From.Luve',cartTitle:'Your Bag'}
   };
   const safeKeys = new Set(['content','appearance','layout','media','commerce','seo']);
   const clone=o=>JSON.parse(JSON.stringify(o));
@@ -100,3 +100,4 @@
   }
   window.LUVE_STUDIO={DEFAULTS,normalize,parse,current,clone,draftKey};
 })();
+
