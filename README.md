@@ -14,16 +14,6 @@ Static storefront and Admin / Creative Studio for From.Luve. Built with HTML, CS
 
 Run locally with a static HTTP server, for example `python -m http.server 8000`, then open `http://localhost:8000/`.
 
-## GitHub and Vercel migration
-
-1. Sign in to GitHub as `bearndine`. Create a new feature branch from the repository's current `main` before uploading these files. Do not reuse/force-push a branch authored by another account.
-2. Upload this folder's project files to that feature branch. Do not include `.git`, `.agents`, `node_modules`, `.env`, or secrets. Commit the changes while signed in as `bearndine`.
-3. Connect the feature branch to a Vercel Preview deployment. Review the preview on desktop and mobile before any merge or Production deployment.
-4. Preserve the existing Vercel environment variables and Supabase Production project. This UI update does not call for resetting, seeding, or migrating the Production database. Do not run `supabase/seed.sql`, `supabase/schema.sql`, or any migration against Production as part of this upload.
-5. If a separate V6 staging Supabase project needs initial setup, read `docs/V6-SETUP.md` and run only the documented V6 migration against that staging project. Never put a Supabase `service_role` key in frontend code.
-6. Before release, verify catalog, products, cart, WhatsApp checkout, public pages, and Admin in the correct staging environment. Keep a recoverable database backup and the previous Vercel deployment for rollback.
-7. Merge through a reviewed Pull Request only after the repository owner approves the Preview. Do not force-push to `main`.
-
 ## Brand assets and data
 
 Use the original From.Luve logo, `assets/hero.gif`, BubbleGum and Workear fonts, authentic product images, and official brand palette. The hero GIF and protected assets must remain unchanged. Do not delete or replace existing Supabase products, settings, admin users, or Storage objects as a cleanup step.
