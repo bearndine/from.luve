@@ -346,3 +346,7 @@ body.v6-public .v6-site-foot{background:linear-gradient(180deg,#FFF9F7,#FFFEFC)}
  #site .hero-copy p{max-width:38ch;font-size:clamp(16px,1.12vw,18px);line-height:1.62}
  #site .hero-grid{min-height:clamp(430px,48vw,620px)}
 }
+/* Preserve each authentic product photo's natural display proportions. */
+#site .catalog-card>a:first-child img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain}
+#site .featured-lead .product-shot{display:block;height:auto;aspect-ratio:1/1;object-fit:contain}
+#site .spotlight-photo img,#site .story-grid>img{display:block;height:auto;max-width:100%;object-fit:contain}
