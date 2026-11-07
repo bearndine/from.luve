@@ -5,3 +5,16 @@ body.flv7-edit-surface .flv7-selected{outline:3px solid #c95496!important;outlin
 body.flv7-edit-surface [data-home-section]:hover{box-shadow:inset 0 0 0 2px #e7a0c2}
 body.flv7-edit-surface .flv7-inline-text{box-sizing:border-box;padding:8px 10px;resize:both;border:3px solid #b75894;border-radius:11px;background:#fffafc;color:#4a2b45;line-height:1.35;box-shadow:0 9px 30px #4a2b4544}
 body.flv7-edit-surface a,body.flv7-edit-surface button{cursor:crosshair!important}
+
+.flv7-text-toolbar{position:absolute;z-index:2147483645;display:flex;gap:5px;background:#4A2B45;padding:5px;border-radius:10px;box-shadow:0 8px 24px #4A2B4533}
+.flv7-text-toolbar button{min-height:32px;padding:6px 10px;background:#fff;color:#4A2B45;border:0;border-radius:6px;font:13px Workear,Arial,sans-serif;cursor:pointer}
+.flv7-edit-surface [data-studio-section]{position:relative}
+.flv7-edit-surface .flv7-section-handle{position:absolute;top:8px;left:8px;z-index:50;min-height:30px;padding:6px 10px;background:#4A2B45;color:#fff;border:1px solid #fff;border-radius:8px;font:12px Workear,Arial,sans-serif;text-transform:capitalize;opacity:.7;cursor:grab}
+.flv7-edit-surface .flv7-section-handle:hover,.flv7-edit-surface .flv7-section-handle:focus-visible{opacity:1}
+.flv7-edit-surface .flv7-drop-target{outline:3px dashed #4A2B45!important;outline-offset:-4px}
+.flv7-edit-surface.flv7-clean-preview .flv7-section-handle,.flv7-edit-surface.flv7-clean-preview .flv7-text-toolbar{display:none!important}
+.flv7-edit-surface.flv7-clean-preview [data-fl-edit-key]{cursor:default;outline:none!important}
+
+.flv7-drag-targets{position:fixed;z-index:2147483646;top:16px;right:16px;width:min(300px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:#fff;border:2px solid #4A2B45;border-radius:14px;padding:12px;box-shadow:0 20px 60px #4A2B4533;color:#4A2B45;font:14px/1.5 Workear,Arial,sans-serif}
+.flv7-drag-targets strong{display:block;margin-bottom:10px}
+.flv7-drag-targets [data-drop-section]{padding:12px;margin-top:6px;border:1px dashed #4A2B4550;border-radius:8px;background:#FBD6E680}

@@ -1,0 +1,18 @@
+/* Public storefront + public V6 pages only. Official From.Luve palette/fonts. */
+.luve-brand-story{background:var(--soft,#FBD6E6);color:var(--ink,#4A2B45);padding:clamp(60px,7vw,100px) 24px;text-align:center;position:relative;border-top:1px solid #4A2B4514}
+.luve-story-inner{max-width:900px;margin:auto}
+.luve-story-flower{color:var(--hot,#E77ABB);width:56px;height:56px;margin:0 auto 23px;transform:rotate(-12deg)}
+.luve-story-flower svg{display:block;width:100%;height:100%}
+.luve-brand-story h2{font-family:var(--display,BubbleGum),sans-serif;font-weight:400;font-size:clamp(28px,3.3vw,44px);line-height:1.18;letter-spacing:.015em;text-wrap:balance;margin:0 auto 25px;max-width:24ch}
+.luve-story-copy{max-width:710px;margin:auto;font-family:var(--text,Workear),sans-serif;font-size:16px;line-height:1.85}
+.luve-story-copy p{margin:0 0 18px}
+.luve-story-copy p:last-child{margin-bottom:0}
+.luve-story-colors{display:flex;justify-content:center;gap:9px;margin-top:32px}
+.luve-story-colors i{display:block;width:12px;height:12px;border-radius:50%;background:var(--hot,#E77ABB)}
+.luve-story-colors i:nth-child(2){background:var(--pink,#F5ACCC)}
+.luve-story-colors i:nth-child(3){background:var(--green,#D1D193)}
+.luve-story-colors i:nth-child(4){background:var(--blue,#C7EBF9)}
+.luve-story-colors i:nth-child(5){background:var(--yellow,#FFE9A8)}
+body.v6-public{font-family:Workear,Arial,sans-serif}
+body.v6-public h1,body.v6-public h2,body.v6-public h3{font-family:BubbleGum,Arial,sans-serif;font-weight:400}
+@media(max-width:600px){.luve-brand-story{padding:56px 24px}.luve-story-copy{text-align:left;line-height:1.8}.luve-story-flower{width:46px;height:46px}}

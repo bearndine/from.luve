@@ -1,37 +1,37 @@
-# From.Luve Editorial V5 + Creative Studio
+# From.Luve V9
 
-## What's new
+Static storefront and Admin / Creative Studio for From.Luve. Built with HTML, CSS, vanilla JavaScript, Supabase, and Vercel.
 
-The V4 admin was visually the old dashboard with a few extra tabs. V5 replaces its design editing workflow with an editorial **Creative Studio**, without discarding the existing Products, Categories, FAQ and Social/WhatsApp management. There is **no custom-domain editor**.
+## Start here
 
-- 95 editable text labels and content fields across the website.
-- 22+ controls for colors, typography, logo size, layout width, margins, spacing, shadows, card and button radius.
-- Reorder, hide and add homepage sections (text, image + text, and CTA blocks).
-- Choose original product images for featured, categories and stories; upload optional editorial photos through existing Supabase Storage.
-- Edit navigation, footer, checkout language, WhatsApp copy, search labels and SEO titles.
-- Draft autosave on this browser, desktop/mobile preview, explicit Publish, seven revisions, reset to original brand, import/export JSON.
-- Original official logo, hero GIF and bracelet pictures remain included and unchanged. The font family configuration is retained, but original font binaries must be kept from your existing source project.
+- Storefront: `index.html`
+- Admin: `admin.html`
+- V6 pages and journal: `page-v6.html`, `journal-v6.html`
+- Current V9 enhancement and QA notes: `docs/V9-STUDIO-REVIEW.md`
+- Previous UI notes: `docs/V9-UI-ENHANCEMENT.md`
+- Admin security setup: `ADMIN-SETUP-V5.md`
+- V6 staging setup (only when staging V6 features): `docs/V6-SETUP.md`
 
-## Start
+Run locally with a static HTTP server, for example `python -m http.server 8000`, then open `http://localhost:8000/`.
 
-1. Make a backup of current live V4 source and Supabase database.
-2. See **ADMIN-SETUP-V5.md**. The secured admin requires a one-time Supabase administrator allowlist setup; existing Supabase URLs and publishable key are reused from the supplied ZIP.
-3. Test locally through an HTTP server (`python -m http.server 8000`) and open `http://localhost:8000/index.html`, or deploy to Vercel Preview.
-4. Open `admin.html`, sign in with the enrolled admin account, and open Creative Studio. Test editing an unpublished draft, previewing, publishing, restoring a past version, and verifying that public website pages display it.
-5. Check the whole customer flow on a mobile screen, including filters, variant selection, bag persistence, and WhatsApp checkout. Do not promote to production until the Supabase RLS policies are verified.
+## GitHub and Vercel migration
 
-## Key code files
+1. Sign in to GitHub as `bearndine`. Create a new feature branch from the repository's current `main` before uploading these files. Do not reuse/force-push a branch authored by another account.
+2. Upload this folder's project files to that feature branch. Do not include `.git`, `.agents`, `node_modules`, `.env`, or secrets. Commit the changes while signed in as `bearndine`.
+3. Connect the feature branch to a Vercel Preview deployment. Review the preview on desktop and mobile before any merge or Production deployment.
+4. Preserve the existing Vercel environment variables and Supabase Production project. This UI update does not call for resetting, seeding, or migrating the Production database. Do not run `supabase/seed.sql`, `supabase/schema.sql`, or any migration against Production as part of this upload.
+5. If a separate V6 staging Supabase project needs initial setup, read `docs/V6-SETUP.md` and run only the documented V6 migration against that staging project. Never put a Supabase `service_role` key in frontend code.
+6. Before release, verify catalog, products, cart, WhatsApp checkout, public pages, and Admin in the correct staging environment. Keep a recoverable database backup and the previous Vercel deployment for rollback.
+7. Merge through a reviewed Pull Request only after the repository owner approves the Preview. Do not force-push to `main`.
 
-- `js/studio-config.js`: defaults, draft normalization, safe typed settings.
-- `js/admin-studio.js`: editor UI, images, drafts, history and publish.
-- `js/admin.js`: legacy product management plus new admin membership check.
-- `js/editorial.js`: public website rendering and application of Studio settings.
-- `css/studio.css`: new admin design.
-- `css/studio-storefront.css`: public design tokens and custom content blocks.
-- `supabase/migrations/`: two ordered security setup scripts.
+## Brand assets and data
 
-No backend service key is placed in browser JavaScript. Public fallback product data remains available when Supabase is unavailable. Draft previews require same-origin browser storage, so test them through a server rather than opening an `admin.html` file directly.
+Use the original From.Luve logo, `assets/hero.gif`, BubbleGum and Workear fonts, authentic product images, and official brand palette. The hero GIF and protected assets must remain unchanged. Do not delete or replace existing Supabase products, settings, admin users, or Storage objects as a cleanup step.
 
-## Font asset note
+## Included project areas
 
-The export does not redistribute font binaries. Preserve the original `fonts` folder from your existing From.Luve project when deploying; the CSS references those original assets.
+- `assets/`, `fonts/`: original brand and product assets
+- `css/`, `js/`: storefront, Admin, and Studio
+- `supabase/`: existing setup SQL and migrations; do not run against Production without a reviewed migration plan
+- `tests/`: automated checks
+- `docs/`: review notes and staging/security guides
