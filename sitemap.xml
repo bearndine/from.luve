@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://www.fromluveaccessories.com/</loc>
-  </url>
-  <url>
-    <loc>https://www.fromluveaccessories.com/catalog.html</loc>
-  </url>
+  <url><loc>https://www.fromluveaccessories.com/</loc></url>
+  <url><loc>https://www.fromluveaccessories.com/catalog.html</loc></url>
+  <url><loc>https://www.fromluveaccessories.com/about.html</loc></url>
+  <url><loc>https://www.fromluveaccessories.com/faq.html</loc></url>
+  <url><loc>https://www.fromluveaccessories.com/contact.html</loc></url>
+  <url><loc>https://www.fromluveaccessories.com/journal-v6.html</loc></url>
 </urlset>
