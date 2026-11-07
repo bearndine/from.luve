@@ -21,7 +21,10 @@
       cart_kicker:'YOUR LITTLE BAG',cart_title:'Your favorites, all together.',cart_description:'Review your pieces before continuing to WhatsApp.',cart_items_title:'Your picks ♡',cart_note_label:'Note for From.Luve',cart_checkout:'Continue to WhatsApp ↗',cart_empty_title:'Just a little empty ♡',cart_empty_desc:'Let’s find something cute for your bag.',
       about_kicker:'HELLO FROM.LUVE',about_title:'A little brand, a lot of heart.',about_description:'Here for the little things that make every day sweeter.',about_section_kicker:'OUR LITTLE WORLD',about_heading:'Made to bring a little joy.',about_paragraph1:'From.Luve is a soft and playful accessories brand built around everyday moments. From bracelets to keychains and stickers, each collection has its own character and feeling.',about_paragraph2:'We believe small things can carry meaningful stories.',
       faq_kicker:'A LITTLE HELP',faq_title:'Questions? We got you.',faq_description:'A few answers for a smooth shopping experience.',
-      contact_kicker:'SAY HELLO',contact_title:'Let’s keep in touch.',contact_description:'Questions or ideas? Find us on social media.',contact_social_title:'Come say hi ♡',contact_social_desc:'Follow our little world for new collections and updates.',contact_message_title:'A little message',contact_message_desc:'Have a question about a product? Chat directly with From.Luve.',
+      contact_kicker:'SAY HELLO',contact_title:"Let's keep in touch.",contact_description:'Questions or ideas? Find us on social media.',contact_social_title:'Come say hi ♡',contact_social_desc:'Follow our little world for new collections and updates.',contact_message_title:'A little message',contact_message_desc:'Have a question about a product? Chat directly with From.Luve.',
+      "brand_story_title": "A LITTLE WORLD FULL OF COLOR",
+      "brand_story_paragraph1": "Luve was created with the belief that happiness doesn't always come from big things. Sometimes, it's found in a little accessory, a kind reminder, or a moment of being gentle with yourself.",
+      "brand_story_paragraph2": "Through our cute and colorful keychains, bracelets, and stickers, we aim to make mental health awareness feel more approachable and bring messages of self love, comfort, and positivity into everyday life.",
       footer_description:'Little accessories with their own little stories. Made for everyday moments worth keeping.',footer_explore:'Explore',footer_help:'Help',footer_social:'Find us online ♡',footer_copyright:'From.Luve. With luve, you are heard.',footer_signature:'Made with love ♡',
       search_placeholder:'Find a little favorite...',search_button:'Search',nav_home:'Home',nav_shop:'Shop',nav_about:'Our Story',nav_faq:'FAQ',nav_contact:'Contact',cart_sticky:'♡ Your Little Bag'
     },
@@ -32,7 +35,7 @@
     },
     layout: {
       sections:[{id:'featured',enabled:true},{id:'categories',enabled:true},{id:'spotlight',enabled:true},{id:'journey',enabled:true}],
-      pageSections:{catalog:[],product:[],cart:[],about:[],faq:[],contact:[]},navLinks:[],
+      sectionStyles:{},mediaMeta:{},pageSections:{catalog:[],product:[],cart:[],about:[],faq:[],contact:[]},navLinks:[],
       announcement:true,stickyHeader:true,mobileStickyBag:true,showBenefits:true,showHeroSticker:true,showHeroCaption:true,
       featuredCount:4,relatedCount:4,showCategoryLabels:true,showBreadcrumbs:true,showFooterSocial:true
     },
@@ -52,10 +55,18 @@
           if(Array.isArray(val)){
             const available=original.map(x=>x.id), entries=val.filter(x=>x&&typeof x.id==='string'&&(available.includes(x.id)||/^custom-[a-z0-9-]{4,40}$/.test(x.id))&&typeof x.enabled==='boolean').slice(0,18).map(x=>{
               if(available.includes(x.id))return {id:x.id,enabled:x.enabled};
-              return {id:x.id,enabled:x.enabled,type:['text','photo','cta'].includes(x.type)?x.type:'text',title:String(x.title||'New collection').slice(0,160),body:String(x.body||'').slice(0,800),buttonText:String(x.buttonText||'').slice(0,80),buttonUrl:String(x.buttonUrl||'catalog.html').slice(0,300),image:String(x.image||'').slice(0,1200),background:/^#[0-9a-f]{6}$/i.test(x.background||'')?x.background:'#FBD6E6'};
+              return {id:x.id,enabled:x.enabled,...(available.includes(x.source)?{source:x.source}:{}),type:['text','photo','cta'].includes(x.type)?x.type:'text',title:String(x.title||'New collection').slice(0,160),body:String(x.body||'').slice(0,800),buttonText:String(x.buttonText||'').slice(0,80),buttonUrl:String(x.buttonUrl||'catalog.html').slice(0,300),image:String(x.image||'').slice(0,1200),background:/^#[0-9a-f]{6}$/i.test(x.background||'')?x.background:'#FBD6E6'};
             });
             const unique=new Set; base.layout.sections=[...entries,...original.filter(x=>!entries.some(v=>v.id===x.id))].filter(x=>!unique.has(x.id)&&unique.add(x.id)).map(x=>available.includes(x.id)?{id:x.id,enabled:!!x.enabled}:{...x,enabled:!!x.enabled});
           }
+        }else if(group==='layout'&&key==='sectionStyles'&&val&&typeof val==='object'&&!Array.isArray(val)){
+          const palette=['#E77ABB','#F5ACCC','#D1D193','#C7EBF9','#4A2B45','#FBD6E6','#FFE9A8','#FFFFFF'];
+          for(const [id,style] of Object.entries(val).slice(0,120)){
+            if(!/^(index|catalog|product|cart|about|faq|contact)\/(hero|featured|categories|spotlight|journey|brand-story|custom-[a-z0-9-]{4,40}|site-[a-z0-9-]{4,50})$/.test(id)||!style||typeof style!=='object')continue;
+            base.layout.sectionStyles[id]={desktop:['compact','comfortable','spacious'].includes(style.desktop)?style.desktop:'comfortable',mobile:['compact','comfortable','spacious'].includes(style.mobile)?style.mobile:'comfortable',background:palette.includes(String(style.background).toUpperCase())?String(style.background).toUpperCase():'',hideDesktop:style.hideDesktop===true,hideMobile:style.hideMobile===true};
+          }
+        }else if(group==='layout'&&key==='mediaMeta'&&val&&typeof val==='object'){
+          for(const id of ['spotlightImage','aboutImage']){const m=val[id];if(m&&typeof m==='object')base.layout.mediaMeta[id]={alt:String(m.alt||'').slice(0,180),fit:m.fit==='cover'?'cover':'contain',position:['center','top','bottom','left','right'].includes(m.position)?m.position:'center'};}
         }else if(group==='layout'&&key==='pageSections'&&val&&typeof val==='object'&&!Array.isArray(val)){
           const pages=Object.keys(original);
           for(const page of pages){

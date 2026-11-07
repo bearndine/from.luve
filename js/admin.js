@@ -7,7 +7,7 @@ if (!C.supabaseUrl || !C.supabaseKey) {
 }
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
 const BUCKET = "product-images", NOIMG = "assets/favicon.png";
-const S = { tab: "studio", cats: [], prods: [], faqs: [], socials: [], set: {}, q: "", cat: "all" };
+const S = { tab: "overview", productPage:0, cats: [], prods: [], faqs: [], socials: [], set: {}, q: "", cat: "all" };
 const catLabel = s => (S.cats.find(c => c.slug === s) || {}).label || s;
 const nextOrder = a => a.reduce((m, r) => Math.max(m, r.sort_order || 0), 0) + 10;
 const slugify = s => {
@@ -55,7 +55,8 @@ async function move(table, key, arr, list, id, dir) {
   if (res.some(x => x.error)) { fail(res.find(x => x.error).error); refresh(); }
 }
 const pathOf = u => { const m = String(u).split(`/object/public/${BUCKET}/`); return m[1] || null; };
-const dropFiles = urls => { const p = urls.map(pathOf).filter(Boolean); return p.length ? sb.storage.from(BUCKET).remove(p) : null; };
+// Product copies and historical drafts can share media. Removing a reference must not delete its Storage object.
+const dropFiles = () => Promise.resolve();
 const shrink = f => new Promise((res, rej) => {
   const im = new Image();
   im.onload = () => {
@@ -71,33 +72,41 @@ const shrink = f => new Promise((res, rej) => {
 /* ---------- shell ---------- */
 function shell() {
   app.innerHTML = `<header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
-  <nav class="tabs" aria-label="Admin management areas">${[["studio", "Creative Studio"], ["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["settings", "Social & Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav><main id="view"></main>`;
+  <nav class="tabs" aria-label="Admin management areas">${[["overview","Overview"],["studio","Studio"],["products","Products"],["content","Content"],["media","Media Library"],["settings","Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav><main id="view"></main>`;
 }
 function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
   if (S.tab !== "studio") v.classList.remove("studio-view");
-  if (S.tab === "studio") { window.LUVE_STUDIO_ADMIN.mount(S, sb, toast, fail); }
+  if(S.tab==='overview'){v.innerHTML=workspaceOverview();}
+  else if(S.tab==='content'){v.innerHTML=workspaceContent();}
+  else if(S.tab==='media'){window.LUVE_STUDIO_ADMIN.mount(S,sb,toast,fail,'media');}
+  else if (S.tab === "studio") { window.LUVE_STUDIO_ADMIN.mount(S, sb, toast, fail,'visual'); }
   else if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
   else { v.classList.remove("studio-view"); v.innerHTML = { categories: catView, faq: faqView, settings: setView }[S.tab](); }
 }
 
+const selectedProducts=new Set();
+function workspaceOverview(){return `<section class="workspace-home"><h1>Your little world, in one place.</h1><p>Manage products, write your stories, and shape the website. Studio edits save as a local draft until you review and publish.</p><div class="workspace-notice">Start here: choose a page in Studio â†’ click the content â†’ preview â†’ publish when ready.</div><div class="workspace-cards">${[['studio','Visual website','Edit Home, Shop, Our Story, FAQ and Contact on the real canvas.'],['products','Products & stock',S.prods.length+' products Â· '+S.prods.filter(p=>!p.in_stock).length+' sold out'],['content','Pages & stories','Write journal entries, manage FAQ, and connect new pages.'],['media','Media library','See where photos are used. Official assets stay protected.'],['settings','Contact & settings','WhatsApp, social links and website settings.']].map(([id,label,body])=>`<button data-t="${id}"><strong>${label}</strong><span>${esc(body)}</span></button>`).join('')}</div></section>`;}
+function workspaceContent(){return `<section class="workspace-home"><h1>Content & Journal</h1><p>Website copy and Studio use the same content source. Choose the task you want to do.</p><div class="workspace-cards">${[['pagesv6','Pages & Journal','Create and preview pages/articles, save drafts and manage revisions.'],['pages','Website copy','Edit the words on your original store pages.'],['footer','Global brand story','One shared statement across the storefront.'],['faq','FAQ manager','Manage questions and answers in their current order.'],['categories','Categories','Organize the collection without opening the website editor.'],['seo','Search appearance','Review page titles and meta descriptions.']].map(([id,label,body])=>`<button ${['faq','categories'].includes(id)?'data-t':'data-open-studio'}="${id}"><strong>${label}</strong><span>${body}</span></button>`).join('')}</div></section>`;}
 /* ---------- products ---------- */
+
 const prodView = () => `<div class="vh"><h1>Products</h1><button class="btn" data-a="new">+ Add</button></div>
   <input type="search" id="q" placeholder="Search products" value="${esc(S.q)}" aria-label="Search products">
-  <div class="chips scroll" id="pchips"></div><div class="list" id="plist"></div>`;
+  <p class="workspace-notice">Prices and stock changes update the live catalog when saved. New products start hidden until you make them visible.</p><div class="chips scroll" id="pchips"></div><div class="product-bulk"><label><input type="checkbox" id="selectShownProducts"> Select shown</label><button data-a="bulk-hide">Hide selected</button><button data-a="bulk-stock">Mark selected in stock</button><button data-a="bulk-soldout">Mark selected sold out</button></div><div class="list" id="plist"></div><div id="productPagination" class="product-list-pagination"></div>`;
 const filtered = () => S.prods.filter(p => (S.cat === "all" || p.category_slug === S.cat) && p.name.toLowerCase().includes(S.q.trim().toLowerCase()));
 function drawList() {
   $("#pchips").innerHTML = [["all", "All"], ...S.cats.map(c => [c.slug, c.label])].map(([k, l]) => `<button class="chip ${S.cat === k ? "on" : ""}" data-c="${esc(k)}">${esc(l)}</button>`).join("");
-  const l = filtered();
+  const matches=filtered();S.productPage=Math.min(S.productPage,Math.max(0,Math.ceil(matches.length/20)-1));const offset=S.productPage*20;const l = matches.slice(offset,offset+20);
   $("#plist").innerHTML = l.length ? l.map((p, i) => `<article class="row ${p.visible ? "" : "dim"}" data-id="${p.id}">
     <button class="thumb" data-a="edit" aria-label="Edit ${esc(p.name)}"><img src="${esc(p.images[0] || NOIMG)}" alt=""></button>
-    <div class="info" data-a="edit"><b>${esc(p.name)}</b><small>${esc(catLabel(p.category_slug))}</small>
+    <div class="info"><label><input type="checkbox" data-select-product="${esc(p.id)}" ${selectedProducts.has(p.id)?"checked":""}> <button class="link" data-a="edit">${esc(p.name)}</button></label><small>${esc(catLabel(p.category_slug))}</small><label class="product-quick-price">Price (Rp)<input type="number" min="0" step="1" data-quick-price value="${p.price??""}" aria-label="Price for ${esc(p.name)}"><button data-a="quick-price">Save price</button></label>
       <div class="tags">${p.featured ? "<i>Featured</i>" : ""}${p.in_stock ? "" : '<i class="warn">Sold out</i>'}${p.visible ? "" : '<i class="mute">Hidden</i>'}</div></div>
     <div class="ctl"><button data-a="stock">${p.in_stock ? "Mark sold out" : "Mark in stock"}</button><button data-a="vis">${p.visible ? "Hide" : "Show"}</button>
-      <span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < l.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span>
-      <button class="del" data-a="del">Delete</button></div></article>`).join("")
+      <span><button data-a="up" ${offset+i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${offset+i < matches.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span>
+      <button data-a="edit">Edit details</button><button data-a="preview-product">Preview</button><button data-a="duplicate-product">Duplicate as hidden</button>${p.images?.length?"":'<span class="warn">Photo missing</span>'}<button class="del" data-a="del">Delete</button></div></article>`).join("")
     : `<p class="empty">${S.prods.length ? "No products match your search." : "No products yet. Tap + Add to create the first one."}</p>`;
+const pagination=document.getElementById('productPagination');if(pagination)pagination.innerHTML=`<button data-product-page="-1" ${S.productPage===0?'disabled':''}>Previous</button><span>${matches.length} products Â· Page ${S.productPage+1} of ${Math.max(1,Math.ceil(matches.length/20))}</span><button data-product-page="1" ${(offset+20)>=matches.length?'disabled':''}>Next</button>`;
 }
 async function patch(p, f) {
   const old = {}; for (const k in f) old[k] = p[k];
@@ -105,12 +114,13 @@ async function patch(p, f) {
   const { error } = await sb.from("products").update(f).eq("id", p.id);
   if (error) { Object.assign(p, old); drawList(); fail(error); }
 }
-function prodForm(p) {
-  const isNew = !p;
-  p = p || { name: "", category_slug: S.cat !== "all" ? S.cat : (S.cats[0] || {}).slug, description: "", price: null, images: [], variants: [], in_stock: true, featured: false, visible: true };
+function prodForm(p,duplicate=false) {
+  const isNew = !p||duplicate;
+  if(duplicate)p={...p,name:p.name+" (copy)",visible:false,featured:false};
+  p = p || { name: "", category_slug: S.cat !== "all" ? S.cat : (S.cats[0] || {}).slug, description: "", price: null, images: [], variants: [], in_stock: true, featured: false, visible: false };
   let imgs = p.images.slice(); const removed = [];
   const opts = () => S.cats.map(c => `<option value="${esc(c.slug)}" ${c.slug === p.category_slug ? "selected" : ""}>${esc(c.label)}</option>`).join("") + '<option value="__new">+ New category...</option>';
-  sheet(isNew ? "Add product" : "Edit product", `
+  sheet(isNew ? "Add product draft" : "Edit product", `<p class="workspace-notice">Hidden products are not listed in Shop. Saving a visible product updates the live catalog.</p>
     <div class="field"><label>Name</label><input name="name" required maxlength="120" value="${esc(p.name)}"></div>
     <div class="field"><label>Category</label><select name="cat">${opts()}</select></div>
     <div class="field"><label>Photos</label><div id="ph"></div><small>The first photo is the cover. Photos are resized automatically.</small></div>
@@ -227,14 +237,20 @@ function socForm(s) {
 
 /* ---------- events ---------- */
 app.onclick = async e => {
+  const shortcut=e.target.closest('[data-open-studio]');if(shortcut){S.tab='studio';draw();window.LUVE_STUDIO_ADMIN.open(shortcut.dataset.openStudio);return;}
+  const pager=e.target.closest('[data-product-page]');if(pager){S.productPage=Math.max(0,S.productPage+Number(pager.dataset.productPage));drawList();return;}
   const t = e.target.closest("[data-t]"); if (t) { S.tab = t.dataset.t; return draw(); }
-  const ch = e.target.closest("[data-c]"); if (ch) { S.cat = ch.dataset.c; return drawList(); }
+  const ch = e.target.closest("[data-c]"); if (ch) { S.cat = ch.dataset.c; S.productPage=0;return drawList(); }
   const a = e.target.closest("[data-a]"); if (!a) return;
   const act = a.dataset.a, id = (a.closest("[data-id]") || {}).dataset ? a.closest("[data-id]").dataset.id : null;
   if (act === "out") { await sb.auth.signOut(); return; }
   try {
     if (S.tab === "products") {
       const p = S.prods.find(x => x.id === id);
+      if(act.startsWith('bulk-')){const ids=[...selectedProducts].filter(id=>S.prods.some(p=>p.id===id));if(!ids.length)return toast('Select at least one product first.');if(!await confirmBox('Update '+ids.length+' selected products in the live catalog?'))return;const changes=act==='bulk-hide'?{visible:false}:{in_stock:act==='bulk-stock'};const {error}=await sb.from('products').update(changes).in('id',ids);if(error)throw error;selectedProducts.clear();await refresh();toast('Selected products updated');return;}
+      if(act==='quick-price'){const raw=a.closest('[data-id]').querySelector('[data-quick-price]').value;const value=raw.trim()===''?null:Number(raw);if(value!==null&&(!Number.isFinite(value)||value<0||!Number.isInteger(value)))return toast('Enter a whole, non-negative price.',true);if(!await confirmBox('Save this price to the live catalog?'))return;return patch(p,{price:value});}
+      if(act==='duplicate-product')return prodForm(p,true);
+      if(act==='preview-product'){const img=p.images?.[0]||NOIMG;sheet('Product preview',`<img src="${esc(img)}" alt="${esc(p.name)}" style="width:100%;max-height:320px;object-fit:contain"><h2>${esc(p.name)}</h2><p>${p.price==null?'Price on request':'Rp '+Number(p.price).toLocaleString('id-ID')}</p><p>${esc(p.description)}</p><p>${p.visible?'Visible in catalog':'Hidden from catalog'} Â· ${p.in_stock?'In stock':'Sold out'}</p>`,async()=>{});return;}
       if (act === "new") return prodForm();
       if (act === "edit") return prodForm(p);
       if (act === "stock") return patch(p, { in_stock: !p.in_stock });
@@ -269,7 +285,8 @@ app.onclick = async e => {
     }
   } catch (x) { fail(x); }
 };
-app.oninput = e => { if (e.target.id === "q") { S.q = e.target.value; drawList(); } };
+app.oninput = e => { if (e.target.id === "q") { S.q = e.target.value; S.productPage=0;drawList(); } };
+app.addEventListener('change',e=>{if(e.target.dataset.selectProduct){if(e.target.checked)selectedProducts.add(e.target.dataset.selectProduct);else selectedProducts.delete(e.target.dataset.selectProduct);}if(e.target.id==='selectShownProducts'){document.querySelectorAll('[data-select-product]').forEach(box=>{box.checked=e.target.checked;if(box.checked)selectedProducts.add(box.dataset.selectProduct);else selectedProducts.delete(box.dataset.selectProduct);});}});
 app.onsubmit = async e => {
   if (e.target.id !== "sf") return; e.preventDefault();
   const f = new FormData(e.target), rows = FIELDS.map(([k]) => ({ key: k, value: k === "wa" ? String(f.get(k)).replace(/\D/g, "") : String(f.get(k)).trim() }));
