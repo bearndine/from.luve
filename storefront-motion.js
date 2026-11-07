@@ -80,6 +80,23 @@ import { animate } from 'https://cdn.jsdelivr.net/npm/motion@14.10.0/mini/+esm';
     }, { passive: true });
   }
 
+  function wireHeader() {
+    const header = document.querySelector('#site .header');
+    if (!header || header.dataset.motionHeader) return;
+    header.dataset.motionHeader = 'true';
+    let queued = false;
+    const update = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        header.classList.toggle('scrolled', window.scrollY > 24);
+      });
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+
   function wireButtons() {
     document.querySelectorAll('#site .button, #site .round-add, .v6-button').forEach(button => {
       if (wiredButtons.has(button)) return;
@@ -156,6 +173,7 @@ import { animate } from 'https://cdn.jsdelivr.net/npm/motion@14.10.0/mini/+esm';
   }
 
   function scan() {
+    wireHeader();
     if (!reduced.matches) {
       wireHero();
       document.querySelectorAll('#site .mini-card, #site .catalog-card, #site .cat-poster, #site .featured-lead, .v6-journal-article, .v6-product').forEach(el => wireSpring(el, -4, 1.008));
