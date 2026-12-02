@@ -43,7 +43,7 @@ async function load() {
   const r = await Promise.all([
     sb.from("categories").select("*").order("sort_order"), sb.from("products").select("*").order("sort_order"),
     sb.from("faqs").select("*").order("sort_order"), sb.from("settings").select("*"), sb.from("social_links").select("*").order("sort_order"),
-    sb.from("Journals").select("*").order("sort_order")]);
+    sb.from("journal").select("*").order("sort_order")]);
   const e = r.slice(0, 5).find(x => x.error); if (e) throw e.error;
   S.cats = r[0].data; S.prods = r[1].data; S.faqs = r[2].data; S.socials = r[4].data; S.set = Object.fromEntries(r[3].data.map(x => [x.key, x.value]));
   S.arts = (r[5] && r[5].data) || [];
@@ -224,7 +224,7 @@ function artForm(a) {
        const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Journal";
     let slug = (a && a.slug) || base, n = 2; while (S.arts.some(x => x.slug === slug && (!a || x.id !== a.id))) slug = base + "-" + n++;
     const row = { title, slug, subtitle: f.get("sub").trim(), image: img, body: f.get("body").trim(), visible: f.get("vis") === "on" };
-    const { error } = a ? await sb.from("Journals").update(row).eq("id", a.id) : await sb.from("Journals").insert({ ...row, sort_order: nextOrder(S.arts) });
+    const { error } = a ? await sb.from("journal").update(row).eq("id", a.id) : await sb.from("journal").insert({ ...row, sort_order: nextOrder(S.arts) });
     if (error) throw error;
     if (old && old !== img) dropFiles([old]);
     await refresh(); toast("Saved");
@@ -314,7 +314,7 @@ app.onclick = async e => {
       if (act === "new") return artForm();
       if (act === "edit") return artForm(r);
       if (act === "up" || act === "down") return move("Journals", "id", S.arts, S.arts, id, act === "up" ? -1 : 1);
-      if (act === "del" && await confirmBox(`Delete "${r.title}"? This cannot be undone.`)) { const { error } = await sb.from("Journals").delete().eq("id", id); if (error) throw error; if (r.image) dropFiles([r.image]); await refresh(); toast("Deleted"); }
+      if (act === "del" && await confirmBox(`Delete "${r.title}"? This cannot be undone.`)) { const { error } = await sb.from("journal").delete().eq("id", id); if (error) throw error; if (r.image) dropFiles([r.image]); await refresh(); toast("Deleted"); }
     } else if (S.tab === "faq") {
       const q = S.faqs.find(x => x.id === id);
       if (act === "new") return faqForm();
