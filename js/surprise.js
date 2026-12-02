@@ -3,8 +3,8 @@
   'use strict';
 
   /* ===== EDIT HERE ===== */
-  const IMAGES = ['/assets/surprise.png'];  // add more: ['/assets/surprise.png', '/assets/surprise2.png']  (one is picked at random)
-  const SOUND = '/assets/surprise.mp3';     // sound effect file name (put it in the assets folder)
+  const IMAGES = ['/assets/surprise.png?v=2'];  // add more: ['/assets/surprise.png', '/assets/surprise2.png']  (one is picked at random)
+  const SOUND = '/assets/surprise.mp3?v=2';     // sound effect file name (put it in the assets folder)
   const VOLUME = 1;                         // 0 = silent, 1 = full
   const SHAKE_POWER = 25;                   // smaller = easier to trigger
   const SIZE = '75vmin';                    // image size
