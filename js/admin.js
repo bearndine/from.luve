@@ -221,7 +221,9 @@ function artForm(a) {
     if ($("#ph", d).querySelector(".busy")) throw new Error("Wait for the photo to finish uploading.");
     const f = new FormData($("form", d)), title = f.get("title").trim();
     if (!title) throw new Error("Please enter a title.");
-    const row = { title, subtitle: f.get("sub").trim(), image: img, body: f.get("body").trim(), visible: f.get("vis") === "on" };
+       const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "article";
+    let slug = (a && a.slug) || base, n = 2; while (S.arts.some(x => x.slug === slug && (!a || x.id !== a.id))) slug = base + "-" + n++;
+    const row = { title, slug, subtitle: f.get("sub").trim(), image: img, body: f.get("body").trim(), visible: f.get("vis") === "on" };
     const { error } = a ? await sb.from("articles").update(row).eq("id", a.id) : await sb.from("articles").insert({ ...row, sort_order: nextOrder(S.arts) });
     if (error) throw error;
     if (old && old !== img) dropFiles([old]);
