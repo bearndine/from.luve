@@ -18,6 +18,8 @@
         get("categories?select=*&order=sort_order"), get("products?select=*&visible=eq.true&order=sort_order"),
         get("faqs?select=*&order=sort_order"), get("settings?select=*")]);
       const soc = await get("social_links?select=*&order=sort_order").catch(() => null);
+      const arts = await get("articles?select=*&order=sort_order").catch(() => null);
+      window.ARTICLES = (arts || []).filter(a => a.visible !== false);
       clearTimeout(timeout);
       window.CATS = Object.fromEntries(cats.map(c => [c.slug, { label: c.label, blurb: c.blurb || "" }]));
       window.PRODUCTS = prods.map(p => ({
