@@ -72,7 +72,7 @@ const shrink = f => new Promise((res, rej) => {
 
 /* ---------- shell ---------- */
 function shell() {
-  app.innerHTML = `<style>.wa{position:relative}.wa textarea,.wa-hl{box-sizing:border-box!important;width:100%!important;height:260px!important;min-height:260px!important;margin:0!important;padding:12px!important;border:1px solid #ddd!important;border-radius:12px!important;font:400 16px/1.55 ui-monospace,Menlo,Consolas,'Courier New',monospace!important;letter-spacing:normal!important;text-align:left!important;white-space:pre-wrap!important;overflow-wrap:break-word!important;overflow-y:scroll!important;resize:none!important}.wa-hl{position:absolute;inset:0;background:#fff;color:#222;pointer-events:none;border-color:transparent!important}.wa textarea{position:relative;display:block;background:transparent!important;color:transparent!important;caret-color:#222}.wa textarea::selection{background:rgba(80,140,255,.3)}.wa-m{color:#bbb;font-weight:400;font-style:normal}.wa-b{font-weight:700}.wa-i{font-style:italic}.wa-s{text-decoration:line-through}.wa-c{background:#f1f1f1}.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
+  app.innerHTML = `<style>.rt-bar{position:sticky;top:0;z-index:2}.rt-bar .on{outline:2px solid #e2558f}.rt{min-height:260px;max-height:420px;overflow-y:auto;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#222;font-size:16px;line-height:1.6;overflow-wrap:break-word}.rt p,.rt div{margin:0 0 10px}.rt h2{font-size:24px;font-weight:700;line-height:1.3;margin:18px 0 8px}.rt h3{font-size:20px;font-weight:600;line-height:1.35;margin:14px 0 6px}.rt h4{font-size:17px;font-weight:700;line-height:1.4;margin:12px 0 6px}.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
   <header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
   <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["journal", "Journal"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
   <main id="view"></main>`;
@@ -205,6 +205,38 @@ function faqForm(q) {
   });
 }
 
+/* ---------- Journal text: saved as "## Title", "### Subheading", "#### Sub-subheading", [b]bold[/b], [i]italic[/i] ---------- */
+function toHtml(body) {
+  return String(body || "").split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(#{2,4})\s*(.+)$/), tag = m ? "h" + m[1].length : "p";
+    const x = esc(m ? m[2] : l).replace(/\[(\/?)([bi])\]/g, "<$1$2>")
+      .replace(/(^|[^\w])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g, "$1<b>$2</b>").replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g, "$1<i>$2</i>");
+    return `<${tag}>${x}</${tag}>`;
+  }).join("") || "<p><br></p>";
+}
+function toText(root) {
+  const lines = []; let cur = "", head = "";
+  const flush = () => {
+    const t = cur.replace(/\[\/b\]\[b\]|\[\/i\]\[i\]/g, "").replace(/ /g, " ").trim();
+    if (t) lines.push(head + t); cur = "";
+  };
+  const walk = (n, b, i) => {
+    if (n.nodeType === 3) {
+      let t = n.nodeValue.replace(/\n/g, " ");
+      if (t.trim()) { if (i) t = `[i]${t}[/i]`; if (b && !head) t = `[b]${t}[/b]`; }
+      cur += t; return;
+    }
+    if (n.nodeName === "BR") return flush();
+    const isBlock = /^(P|DIV|H[1-6]|LI|UL|OL|BLOCKQUOTE)$/.test(n.nodeName), before = head;
+    if (isBlock) { flush(); const h = n.nodeName.match(/^H([1-6])$/); if (h) head = "#".repeat(Math.min(4, Math.max(2, +h[1]))) + " "; }
+    const bb = b || /^(B|STRONG)$/.test(n.nodeName), ii = i || /^(I|EM)$/.test(n.nodeName);
+    n.childNodes.forEach(c => walk(c, bb, ii));
+    if (isBlock) { flush(); head = before; }
+  };
+  root.childNodes.forEach(c => walk(c, false, false)); flush();
+  return lines.join("\n");
+}
+
 /* ---------- Journal ---------- */
 const artView = () => `<div class="vh"><h1>Journal</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${
   S.arts.map((r, i) => `<article class="row ${r.visible ? "" : "dim"}" data-id="${r.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}</div>
@@ -216,9 +248,8 @@ function artForm(a) {
     <div class="field"><label>Subtitle</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
     <div class="field"><label>Journal text</label>
-      <div class="chips"><button type="button" class="chip" data-w="*"><b>Bold</b></button><button type="button" class="chip" data-w="_"><i>Italic</i></button><button type="button" class="chip" data-w="~"><s>Strike</s></button><button type="button" class="chip" data-l="- ">• List</button><button type="button" class="chip" data-l="## ">Subheading</button></div>
-      <div class="wa"><div class="wa-hl" aria-hidden="true"></div><textarea name="body" spellcheck="false">${esc(a && a.body)}</textarea></div>
-      <small>Works like WhatsApp: *bold*  _italic_  ~strike~  - list  1. numbered  &gt; quote</small></div>
+      <div class="chips rt-bar"><button type="button" class="chip" data-f="bold"><b>Bold</b></button><button type="button" class="chip" data-f="italic"><i>Italic</i></button><button type="button" class="chip" data-f="h2">Title</button><button type="button" class="chip" data-f="h3">Subheading</button></div>
+      <div class="rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal text">${toHtml(a && a.body)}</div></div>
     <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
   async d => {
     if ($("#ph", d).querySelector(".busy")) throw new Error("Wait for the photo to finish uploading.");
@@ -226,44 +257,43 @@ function artForm(a) {
     if (!title) throw new Error("Please enter a title.");
        const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "journal";
     let slug = (a && a.slug) || base, n = 2; while (S.arts.some(x => x.slug === slug && (!a || x.id !== a.id))) slug = base + "-" + n++;
-    const row = { title, slug, subtitle: f.get("sub").trim(), image: img, body: f.get("body").trim(), visible: f.get("vis") === "on" };
+    const row = { title, slug, subtitle: f.get("sub").trim(), image: img, body: toText($(".rt", d)), visible: f.get("vis") === "on" };
     const { error } = a ? await sb.from("journal").update(row).eq("id", a.id) : await sb.from("journal").insert({ ...row, sort_order: nextOrder(S.arts) });
     if (error) throw error;
     if (old && old !== img) dropFiles([old]);
     await refresh(); toast("Saved");
   },
   d => {
-    const ta = $("textarea[name=body]", d), hl = $(".wa-hl", d);
-    const mark = c => `<span class="wa-m">${c}</span>`;
-    const inline = t => [["`", "wa-c"], ["*", "wa-b"], ["_", "wa-i"], ["~", "wa-s"]].reduce((x, [c, k]) =>
-      x.replace(new RegExp(`(^|[^\\w])\\${c}(?=\\S)([^\\${c}]*?[^\\s\\${c}])\\${c}(?!\\w)`, "g"), (m, p, w) => `${p}${mark(c)}<span class="${k}">${w}</span>${mark(c)}`), t);
-    const paintText = () => {
-      hl.innerHTML = ta.value.split("\n").map(l => {
-        const m = l.match(/^(#{2,3} |- |\d+\. |> )(.*)$/);
-        if (!m) return inline(esc(l));
-        const body = inline(esc(m[2]));
-        return mark(esc(m[1])) + (m[1][0] === "#" ? `<span class="wa-b">${body}</span>` : body);
-      }).join("\n") + "\n ";
-      hl.scrollTop = ta.scrollTop;
+    const ed = $(".rt", d), btns = [...d.querySelectorAll("[data-f]")];
+    const block = () => {
+      let n = getSelection().anchorNode;
+      if (!n || !ed.contains(n)) return "";
+      for (; n && n !== ed; n = n.parentNode) if (/^H[234]$/.test(n.nodeName)) return n.nodeName.toLowerCase();
+      return "p";
     };
-    const put = (from, to, text, s1, s2) => { ta.setRangeText(text, from, to); ta.focus(); ta.setSelectionRange(s1, s2); paintText(); };
-    d.querySelectorAll("[data-w]").forEach(btn => btn.onclick = () => {
-      const c = btn.dataset.w, v = ta.value; let i = ta.selectionStart, j = ta.selectionEnd;
-      while (i < j && /\s/.test(v[i])) i++;
-      while (j > i && /\s/.test(v[j - 1])) j--;
-      const sel = v.slice(i, j);
-      if (sel.includes("\n")) return toast("Select words on one line only.", true);
-      if (sel && v[i - 1] === c && v[j] === c) return put(i - 1, j + 1, sel, i - 1, j - 1);
-      put(i, j, c + sel + c, i + 1, j + 1);
+    const state = () => {
+      const k = block();
+      btns.forEach(b => {
+        const f = b.dataset.f;
+        const on = k && (f === "bold" ? k === "h4" || (k === "p" && document.queryCommandState("bold")) : f === "italic" ? document.queryCommandState("italic") : f === "h3" ? k === "h3" || k === "h4" : k === f);
+        b.classList.toggle("on", !!on);
+      });
+    };
+    btns.forEach(b => {
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => {
+        if (!ed.contains(getSelection().anchorNode)) ed.focus();
+        document.execCommand("styleWithCSS", false, false);
+        const f = b.dataset.f, k = block(), set = t => document.execCommand("formatBlock", false, `<${t}>`);
+        if (f === "italic") document.execCommand("italic");
+        else if (f === "bold") { if (k === "h3") set("h4"); else if (k === "h4") set("h3"); else if (k !== "h2") document.execCommand("bold"); }
+        else set(k === f || (f === "h3" && k === "h4") ? "p" : f);
+        state();
+      };
     });
-    d.querySelectorAll("[data-l]").forEach(btn => btn.onclick = () => {
-      const k = btn.dataset.l, v = ta.value, pos = ta.selectionStart, start = v.slice(0, pos).lastIndexOf("\n") + 1;
-      let end = v.indexOf("\n", pos); if (end < 0) end = v.length;
-      const old = v.slice(start, end), clean = old.replace(/^(#+\s*|- )/, "").replace(/\s*#{2,}\s*$/, "");
-      const line = old.startsWith(k) ? clean : k + clean;
-      put(start, end, line, start + line.length, start + line.length);
-    });
-    ta.oninput = paintText; ta.onscroll = () => { hl.scrollTop = ta.scrollTop; }; paintText();
+    ed.onfocus = () => document.execCommand("defaultParagraphSeparator", false, "p");
+    ed.onpaste = e => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); };
+    ed.onkeyup = ed.onmouseup = ed.oninput = state;
     const ph = $("#ph", d);
     const paint = busy => {
       ph.innerHTML = (img ? `<div class="ph"><img src="${esc(img)}" alt=""><div><button type="button" data-p="x" aria-label="Remove photo">&#10005;</button></div></div>` : "")
