@@ -71,9 +71,8 @@ const shrink = f => new Promise((res, rej) => {
 /* ---------- shell ---------- */
 function shell() {
   app.innerHTML = `<header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
-  <main id="view"></main>
-  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>`;
-}
+    <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
+  <main id="view"></main>`;
 function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
