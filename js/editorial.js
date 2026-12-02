@@ -189,10 +189,10 @@ function applySeo(){
   faq:{title:'FAQs',description:'Find answers about ordering From.Luve accessories, product availability, payment, delivery and contacting us on WhatsApp.',canonical:'/faq.html'},
   contact:{title:'Contact From.Luve',description:'Questions about From.Luve products, orders or collaborations? Find our social channels and get in touch with us on WhatsApp.',canonical:'/contact.html'},
   cart:{title:'Your Bag',description:'Review the From.Luve pieces in your shopping bag before sending your order through WhatsApp.',canonical:'/cart.html'},
-  journal:{title:'journals',description:'Read little stories, tips and updates from From.Luve, handmade bracelets, keychains and stickers made for everyday joy.',canonical:'/journal'}
+  journal:{title:'Journal',description:'Read little stories, tips and updates from From.Luve, handmade bracelets, keychains and stickers made for everyday joy.',canonical:'/journal'}
  };
  const names={index:'homeTitle',catalog:'catalogTitle',product:'productTitle',about:'aboutTitle',faq:'faqTitle',contact:'contactTitle',cart:'cartTitle',journal:'journalTitle'}
- const oldTitles={index:'Home',catalog:'Shop',product:'Product',about:'About',faq:'FAQ',contact:'Contact',cart:'Your Bag',journal:'journal'}
+ const oldTitles={index:'Home',catalog:'Shop',product:'Product',about:'About',faq:'FAQ',contact:'Contact',cart:'Your Bag',journal:'Journal'}
  const base=defs[page]||defs.index;
  let pageTitle=String(cfg[names[page]]||'').trim();
  if(!pageTitle||pageTitle===oldTitles[page])pageTitle=base.title;
