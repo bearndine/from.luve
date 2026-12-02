@@ -74,7 +74,7 @@ const shrink = f => new Promise((res, rej) => {
 function shell() {
   app.innerHTML = `<style>.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
   <header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
-  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["Journal", "Journal"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
+  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["article", "Journal"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
   <main id="view"></main>`;
 }
 function draw() {
@@ -208,10 +208,10 @@ function faqForm(q) {
 /* ---------- Journal ---------- */
 const artView = () => `<div class="vh"><h1>Journal</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${
   S.arts.map((r, i) => `<Journal class="row ${r.visible ? "" : "dim"}" data-id="${r.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}</div>
-  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.arts.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></Journal>`).join("") || '<p class="empty">No Journals yet. Tap + Add.</p>'}</div>`;
+  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.arts.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></Journal>`).join("") || '<p class="empty">No entries yet. Tap + Add.</p>'}</div>`;
 function artForm(a) {
   let img = (a && a.image) || ""; const old = img;
-  sheet(a ? "Edit Journal" : "New Journal", `
+  sheet(a ? "Edit entry" : "New entry" (di artForm)
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subtitle</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
