@@ -1,6 +1,7 @@
 /* from.luve shake surprise. Turn on/off with one line at the bottom of js/config.js */
 (() => {
   'use strict';
+  console.log('SURPRISE v3 loaded');
 
   /* ===== EDIT HERE ===== */
   const IMAGES = ['/assets/surprise-baru.png'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
@@ -10,18 +11,25 @@
   const SIZE = '75vmin';                         // image size
   /* ===================== */
 
-  let busy = false, last = null, hits = [], ctx = null, buf = null;
+  let busy = false, last = null, hits = [], ctx = null, buf = null, el = null;
 
   function playSound() {
     console.log('SURPRISE playSound', ctx && ctx.state, !!buf);
-    if (!ctx || !buf) return;
     try {
-      if (ctx.state === 'suspended') ctx.resume();
-      const s = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
+      if (ctx && buf) {
+        if (ctx.state === 'suspended') ctx.resume();
+        const s = ctx.createBufferSource(), g = ctx.createGain();
+        g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
+        return;
+      }
+      // fallback: normal audio tag
+      if (!el) el = new Audio(SOUND);
+      el.volume = VOLUME; el.currentTime = 0;
+      const p = el.play();
+      if (p && p.catch) p.catch(e => console.warn('SURPRISE fallback blocked:', e.name));
     } catch (e) { console.warn('SURPRISE play error', e); }
   }
-  
+
   function show() {
     if (busy) return;
     busy = true;
@@ -79,8 +87,8 @@
   function start() {
     if (!document.body.dataset.page) return; // storefront pages only, not admin
 
-    // sound: loaded in advance, unlocked on the first touch
     if (SOUND) {
+      el = new Audio(SOUND); el.preload = 'auto';
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
         ctx = new AC();
@@ -91,3 +99,20 @@
         const unlock = () => { if (ctx.state === 'suspended') ctx.resume(); };
         ['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { passive: true }));
       }
+    }
+
+    addEventListener('devicemotion', onMotion);
+    const M = window.DeviceMotionEvent;
+    if (M && typeof M.requestPermission === 'function') {
+      // iPhone: motion permission can only be asked after a tap
+      const ask = () => {
+        document.removeEventListener('click', ask, true);
+        M.requestPermission().catch(() => {});
+      };
+      document.addEventListener('click', ask, true);
+    }
+    if (new URLSearchParams(location.search).has('surprise')) setTimeout(show, 600); // test link: ?surprise
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
