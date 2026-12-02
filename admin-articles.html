@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Articles Admin</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;background:#fff7fa;color:#222}
+input,textarea,button{font:inherit;padding:10px;border:1px solid #ccc;border-radius:10px;width:100%;box-sizing:border-box;margin:6px 0}
+button{width:auto;cursor:pointer;background:#e0457b;color:#fff;border:0;padding:10px 18px}
+button.gray{background:#888}button.red{background:#c0392b}
+.row{display:flex;gap:12px;align-items:center;background:#fff;padding:10px;border-radius:14px;margin:10px 0}
+.row img{width:80px;height:64px;object-fit:cover;border-radius:10px}.row div{flex:1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.check{display:flex;gap:8px;align-items:center}.check input{width:auto;margin:0}
+</style></head><body>
+<div id="app">Loading...</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script>
+const B=window.LUVE,db=supabase.createClient(B.supabaseUrl,B.supabaseKey);
+const app=document.getElementById('app'),$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let list=[],editing=null;
+
+async function start(){const {data}=await db.auth.getSession();data.session?listView():loginView();}
+
+function loginView(msg=''){
+ app.innerHTML=`<h1>Admin Articles</h1><p style="color:#c0392b">${esc(msg)}</p><input id="em" type="email" placeholder="Email admin"><input id="pw" type="password" placeholder="Password"><button id="go">Login</button>`;
+ $('go').onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});error?loginView(error.message):listView();};
+}
+
+async function listView(){
+ const {data,error}=await db.from('articles').select('*').order('sort_order').order('created_at',{ascending:false});
+ if(error){app.innerHTML=`<p>Gagal memuat: ${esc(error.message)}</p><button id="lo">Logout</button>`;$('lo').onclick=async()=>{await db.auth.signOut();loginView();};return;}
+ list=data||[];
+ app.innerHTML=`<div class="top"><h1>Articles</h1><div><button id="new">+ Tambah artikel</button> <button class="gray" id="lo">Logout</button></div></div>`+
+ (list.length?list.map(a=>`<div class="row">${a.image?`<img src="${esc(a.image)}">`:''}<div><b>${esc(a.title)}</b>${a.visible===false?' (disembunyikan)':''}<br><small>${esc(a.subtitle||'')}</small></div><button data-edit="${a.id}">Edit</button><button class="red" data-del="${a.id}">Hapus</button></div>`).join(''):'<p>Belum ada artikel.</p>');
+ $('new').onclick=()=>formView(null);
+ $('lo').onclick=async()=>{await db.auth.signOut();loginView();};
+ app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>formView(list.find(x=>x.id===b.dataset.edit)));
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus artikel ini?'))return;const r=await db.from('articles').delete().eq('id',b.dataset.del);if(r.error)alert(r.error.message);listView();});
+}
+
+function formView(a){
+ editing=a;
+ app.innerHTML=`<h1>${a?'Edit':'Tambah'} artikel</h1>
+ <label>Judul</label><input id="t" value="${esc(a?.title)}">
+ <label>Subjudul</label><input id="s" value="${esc(a?.subtitle)}">
+ <label>Foto</label>${a?.image?`<img src="${esc(a.image)}" style="width:160px;border-radius:12px;display:block">`:''}<input id="img" type="file" accept="image/*">
+ <label>Isi artikel</label><textarea id="b" rows="12">${esc(a?.body)}</textarea>
+ <label>Urutan (angka kecil tampil duluan)</label><input id="o" type="number" value="${a?.sort_order??0}">
+ <label class="check"><input id="v" type="checkbox" ${a?.visible===false?'':'checked'}> Tampilkan di website</label>
+ <button id="save">Simpan</button> <button class="gray" id="cancel">Batal</button>`;
+ $('cancel').onclick=listView;
+ $('save').onclick=save;
+}
+
+async function save(){
+ const title=$('t').value.trim();if(!title){alert('Judul wajib diisi');return;}
+ $('save').disabled=true;$('save').textContent='Menyimpan...';
+ let image=editing?.image||'';
+ const file=$('img').files[0];
+ if(file){
+  const path='articles/'+Date.now()+'-'+file.name.replace(/[^a-z0-9.]/gi,'-');
+  const up=await db.storage.from('product-images').upload(path,file);
+  if(up.error){alert('Upload foto gagal: '+up.error.message);$('save').disabled=false;$('save').textContent='Simpan';return;}
+  image=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+ }
+ const row={title,subtitle:$('s').value.trim(),body:$('b').value,image,visible:$('v').checked,sort_order:Number($('o').value)||0};
+ const r=editing?.id?await db.from('articles').update(row).eq('id',editing.id):await db.from('articles').insert(row);
+ if(r.error){alert('Gagal simpan: '+r.error.message);$('save').disabled=false;$('save').textContent='Simpan';return;}
+ listView();
+}
+start();
+</script></body></html>
