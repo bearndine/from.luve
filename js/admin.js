@@ -215,7 +215,7 @@ function artForm(a) {
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subtitle</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
-    <div class="field"><label>Journal text</label><textarea name="body" style="min-height:220px">${esc(a && a.body)}</textarea></div>
+    <div class="field"><label>Journal text</label><textarea name="body" style="min-height:220px">${esc(a && a.body)}</textarea><small>Start a line with ## for a subheading, or ### for a smaller one. Press Enter for a new paragraph.</small></div>
     <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
   async d => {
     if ($("#ph", d).querySelector(".busy")) throw new Error("Wait for the photo to finish uploading.");
