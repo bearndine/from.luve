@@ -75,6 +75,7 @@ function shell() {
   <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
   <main id="view"></main>`;
 }
+function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
   if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
