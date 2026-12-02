@@ -15,19 +15,20 @@
 
   function playSound() {
     console.log('SURPRISE playSound', ctx && ctx.state, !!buf);
-    try {
-      if (ctx && buf) {
+    const viaContext = () => {
+      if (!ctx || !buf) return;
+      try {
         if (ctx.state === 'suspended') ctx.resume();
         const s = ctx.createBufferSource(), g = ctx.createGain();
         g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
-        return;
-      }
-      // fallback: normal audio tag
+      } catch (e) { console.warn('SURPRISE play error', e); }
+    };
+    try {
       if (!el) el = new Audio(SOUND);
-      el.volume = VOLUME; el.currentTime = 0;
+      el.muted = false; el.volume = VOLUME; el.currentTime = 0;
       const p = el.play();
-      if (p && p.catch) p.catch(e => console.warn('SURPRISE fallback blocked:', e.name));
-    } catch (e) { console.warn('SURPRISE play error', e); }
+      if (p && p.catch) p.catch(e => { console.warn('SURPRISE audio tag blocked:', e.name); viaContext(); });
+    } catch (e) { viaContext(); }
   }
 
   function show() {
