@@ -81,7 +81,7 @@ function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
   if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
-  else v.innerHTML = { categories: catView, faq: faqView, article: artView,
+   else v.innerHTML = { categories: catView, faq: faqView, article: artView, settings: setView }[S.tab]();
 }
 
 /* ---------- products ---------- */
