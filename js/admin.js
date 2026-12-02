@@ -215,7 +215,10 @@ function artForm(a) {
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subtitle</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
-    <div class="field"><label>Journal text</label><textarea name="body" style="min-height:220px">${esc(a && a.body)}</textarea><small>Start a line with ## for a subheading, or ### for a smaller one. Press Enter for a new paragraph.</small></div>
+    <div class="field"><label>Journal text</label>
+      <div class="chips"><button type="button" class="chip" data-h="## ">Subheading</button><button type="button" class="chip" data-h="">Normal text</button></div>
+      <textarea name="body" style="min-height:220px">${esc(a && a.body)}</textarea><small>Press Enter for a new paragraph. To make a subheading, tap on that line, then tap Subheading.</small></div>
+    <div class="field"><label>Preview</label><div id="pv" style="padding:12px 14px;border:1px dashed #ccc;border-radius:12px;background:#fff;max-height:260px;overflow:auto"></div></div>
     <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
   async d => {
     if ($("#ph", d).querySelector(".busy")) throw new Error("Wait for the photo to finish uploading.");
@@ -230,6 +233,23 @@ function artForm(a) {
     await refresh(); toast("Saved");
   },
   d => {
+    const ta = $("textarea[name=body]", d), pv = $("#pv", d);
+    const preview = () => {
+      pv.innerHTML = ta.value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+        const m = l.match(/^#{2,3}\s*(.+)$/);
+        return m ? `<h3 style="margin:14px 0 6px">${esc(m[1])}</h3>` : `<p style="margin:0 0 10px">${esc(l)}</p>`;
+      }).join("") || "<small>Your text will appear here.</small>";
+    };
+    d.querySelectorAll("[data-h]").forEach(btn => btn.onclick = () => {
+      const v = ta.value, pos = ta.selectionStart, start = v.slice(0, pos).lastIndexOf("\n") + 1;
+      let end = v.indexOf("\n", pos); if (end < 0) end = v.length;
+      const clean = v.slice(start, end).replace(/^\s*#+\s*/, "").replace(/\s*#{2,}\s*$/, "");
+      if (!clean) return toast("Tap on a line with text first.", true);
+      const line = btn.dataset.h + clean;
+      ta.value = v.slice(0, start) + line + v.slice(end);
+      ta.focus(); ta.setSelectionRange(start + line.length, start + line.length); preview();
+    });
+    ta.oninput = preview; preview();
     const ph = $("#ph", d);
     const paint = busy => {
       ph.innerHTML = (img ? `<div class="ph"><img src="${esc(img)}" alt=""><div><button type="button" data-p="x" aria-label="Remove photo">&#10005;</button></div></div>` : "")
