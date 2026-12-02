@@ -13,14 +13,15 @@
   let busy = false, last = null, hits = [], ctx = null, buf = null;
 
   function playSound() {
+    console.log('SURPRISE playSound', ctx && ctx.state, !!buf);
     if (!ctx || !buf) return;
     try {
       if (ctx.state === 'suspended') ctx.resume();
       const s = ctx.createBufferSource(), g = ctx.createGain();
       g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
-    } catch (e) {}
+    } catch (e) { console.warn('SURPRISE play error', e); }
   }
-
+  
   function show() {
     if (busy) return;
     busy = true;
@@ -85,7 +86,7 @@
         ctx = new AC();
         fetch(SOUND).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
           .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
-          .then(b => { buf = b; })
+          .then(b => { buf = b; console.log('SURPRISE SOUND READY', b.duration + 's'); })
           .catch(e => console.warn('Surprise sound problem:', SOUND, e));
         const unlock = () => { if (ctx.state === 'suspended') ctx.resume(); };
         ['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { passive: true }));
