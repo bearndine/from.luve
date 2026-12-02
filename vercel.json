@@ -1,8 +1,8 @@
 {
  "cleanUrls": true,
  "rewrites": [
-  { "source": "/article/:slug", "destination": "/article.html" }
- ],
+  { "source": "/article/:slug", "destination": "/article" }
+],
  "headers": [
   {
    "source": "/assets/(.*)",
