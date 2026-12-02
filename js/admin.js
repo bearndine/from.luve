@@ -72,7 +72,7 @@ const shrink = f => new Promise((res, rej) => {
 
 /* ---------- shell ---------- */
 function shell() {
-  app.innerHTML = `<style>.rt-bar{position:sticky;top:0;z-index:2}.rt-bar .on{outline:2px solid #e2558f}.rt{min-height:260px;max-height:420px;overflow-y:auto;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#222;font-size:16px;line-height:1.6;overflow-wrap:break-word}.rt,.rt p,.rt div,.rt i,.rt em{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif!important}.rt,.rt p,.rt div{font-weight:400!important}.rt b,.rt strong,.rt b i,.rt i b{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif!important;font-weight:800!important}.rt p,.rt div{margin:0 0 10px}.rt h2{font-size:24px;font-weight:700;line-height:1.3;margin:18px 0 8px}.rt h3{font-size:20px;font-weight:500;line-height:1.35;margin:14px 0 6px}.rt h4{font-size:17px;font-weight:700;line-height:1.4;margin:12px 0 6px}.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
+  app.innerHTML = `<style>.rt-bar{position:sticky;top:0;z-index:2}.rt-bar .on{outline:2px solid #e2558f}.rt{min-height:45vh;max-height:62vh;overflow-y:auto;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#222;font-size:16px;line-height:1.6;overflow-wrap:break-word}.rt{font-family:inherit}.rt-sheet .sheet-in{box-sizing:border-box;width:min(920px,100%)!important;max-width:920px!important}.rt img{display:block;max-width:100%;max-height:320px;height:auto;margin:6px auto;border-radius:12px;cursor:pointer}.rt,.rt p,.rt div{font-weight:400!important}.rt b,.rt strong,.rt b i,.rt i b{font-weight:800!important}.rt p,.rt div{margin:0 0 10px}.rt h2{font-size:24px;font-weight:700;line-height:1.3;margin:18px 0 8px}.rt h3{font-size:20px;font-weight:500;line-height:1.35;margin:14px 0 6px}.rt h4{font-size:17px;font-weight:700;line-height:1.4;margin:12px 0 6px}.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
   <header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
   <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["journal", "Journal"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
   <main id="view"></main>`;
@@ -208,6 +208,8 @@ function faqForm(q) {
 /* ---------- Journal text: saved as "## Title", "### Subheading", "#### Sub-subheading", [b]bold[/b], [i]italic[/i] ---------- */
 function toHtml(body) {
   return String(body || "").split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const pic = l.match(/^!\[\]\((https?:\/\/[^\s)]+)\)$/);
+    if (pic) return `<p><img src="${esc(pic[1])}" alt=""></p>`;
     const m = l.match(/^(#{2,4})\s*(.+)$/), tag = m ? "h" + m[1].length : "p";
     const x = esc(m ? m[2] : l).replace(/\[(\/?)([bi])\]/g, "<$1$2>")
       .replace(/(^|[^\w])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g, "$1<b>$2</b>").replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g, "$1<i>$2</i>");
@@ -227,6 +229,7 @@ function toText(root) {
       cur += t; return;
     }
     if (n.nodeName === "BR") return flush();
+    if (n.nodeName === "IMG") { flush(); lines.push(`![](${n.getAttribute("src")})`); return; }
     const isBlock = /^(P|DIV|H[1-6]|LI|UL|OL|BLOCKQUOTE)$/.test(n.nodeName), before = head;
     if (isBlock) { flush(); const h = n.nodeName.match(/^H([1-6])$/); if (h) head = "#".repeat(Math.min(4, Math.max(2, +h[1]))) + " "; }
     const bb = b || /^(B|STRONG)$/.test(n.nodeName), ii = i || /^(I|EM)$/.test(n.nodeName);
@@ -248,11 +251,11 @@ function artForm(a) {
     <div class="field"><label>Subheading</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
     <div class="field"><label>Journal text</label>
-      <div class="chips rt-bar"><button type="button" class="chip" data-f="bold"><b>Bold</b></button><button type="button" class="chip" data-f="italic"><i>Italic</i></button><button type="button" class="chip" data-f="h2">Title</button><button type="button" class="chip" data-f="h3">Subheading</button></div>
-      <div class="rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal text">${toHtml(a && a.body)}</div></div>
+      <div class="chips rt-bar"><button type="button" class="chip" data-f="bold"><b>Bold</b></button><button type="button" class="chip" data-f="italic"><i>Italic</i></button><button type="button" class="chip" data-f="h2">Title</button><button type="button" class="chip" data-f="h3">Subheading</button><button type="button" class="chip" data-img>+ Photo</button><input type="file" class="rt-file" accept="image/*" hidden></div>
+      <div class="rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal text">${toHtml(a && a.body)}</div><small>To add a photo, tap a line, then tap + Photo. It appears below that line. Tap a photo to remove it.</small></div>
     <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
   async d => {
-    if ($("#ph", d).querySelector(".busy")) throw new Error("Wait for the photo to finish uploading.");
+    if ($("#ph", d).querySelector(".busy") || $("[data-img]", d).disabled) throw new Error("Wait for the photo to finish uploading.");
     const f = new FormData($("form", d)), title = f.get("title").trim();
     if (!title) throw new Error("Please enter a title.");
        const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "journal";
@@ -264,7 +267,31 @@ function artForm(a) {
     await refresh(); toast("Saved");
   },
   d => {
+    d.classList.add("rt-sheet");
     const ed = $(".rt", d), btns = [...d.querySelectorAll("[data-f]")];
+    const imgBtn = $("[data-img]", d), file = $(".rt-file", d); let after = null;
+    imgBtn.onmousedown = e => e.preventDefault();
+    imgBtn.onclick = () => {
+      let n = getSelection().anchorNode; after = null;
+      if (n && n !== ed && ed.contains(n)) { while (n.parentNode !== ed) n = n.parentNode; after = n; }
+      file.click();
+    };
+    file.onchange = async () => {
+      const f = file.files[0]; file.value = ""; if (!f) return;
+      imgBtn.disabled = true; imgBtn.textContent = "Uploading...";
+      try {
+        const blob = await shrink(f), path = `a/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
+        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/webp", cacheControl: "31536000" });
+        if (up.error) throw up.error;
+        const box = document.createElement("p"), im = document.createElement("img"), next = document.createElement("p");
+        im.src = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; im.alt = ""; box.append(im); next.innerHTML = "<br>";
+        if (after && after.parentNode === ed) after.after(box); else ed.append(box);
+        if (!box.nextSibling) box.after(next);
+        getSelection().collapse(box.nextSibling, 0);
+      } catch (x) { fail(x); }
+      imgBtn.disabled = false; imgBtn.textContent = "+ Photo";
+    };
+    ed.onclick = async e => { const im = e.target.closest("img"); if (im && await confirmBox("Remove this photo from the text?", "Remove")) im.remove(); };
     const block = () => {
       let n = getSelection().anchorNode;
       if (!n || !ed.contains(n)) return "";
