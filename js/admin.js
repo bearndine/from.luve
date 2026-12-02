@@ -430,7 +430,7 @@ function login() {
   app.innerHTML = `<form class="panel login" id="lf"><img src="${esc(C.logo)}" alt="from.luve"><h1>Admin</h1><p>Sign in to manage your shop.</p>
     <div class="field"><label for="le">Email</label><input id="le" type="email" name="e" required autocomplete="username"></div>
     <div class="field"><label for="lp">Password</label><input id="lp" type="password" name="p" required autocomplete="current-password"></div>
-    <style>#lp[type=password]{font-size:26px;letter-spacing:4px;line-height:1.2}#lp[type=text]{letter-spacing:normal}</style>
+    <style>#lp[type=password]{font-size:15px;letter-spacing:2px;line-height:normal}#lp[type=text]{letter-spacing:normal}</style>
     <label style="display:flex;align-items:center;gap:10px;margin:0 0 14px;cursor:pointer;font-size:16px"><input type="checkbox" id="lshow" style="width:20px;height:20px;margin:0;flex:none">Show password</label>
     <p class="err" id="lerr" role="alert"></p><button class="btn">Sign in</button></form>`;
   $("#lshow").onchange = e => { $("#lp").type = e.target.checked ? "text" : "password"; };
