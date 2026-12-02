@@ -7,7 +7,7 @@ if (!C.supabaseUrl || !C.supabaseKey) {
 }
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
 const BUCKET = "product-images", NOIMG = "assets/favicon.png";
-const S = { tab: "products", cats: [], prods: [], faqs: [], socials: [], set: {}, q: "", cat: "all" };
+const S = { tab: "products", cats: [], prods: [], faqs: [], socials: [], arts: [], set: {}, q: "", cat: "all" };
 const catLabel = s => (S.cats.find(c => c.slug === s) || {}).label || s;
 const nextOrder = a => a.reduce((m, r) => Math.max(m, r.sort_order || 0), 0) + 10;
 const slugify = s => {
@@ -42,9 +42,11 @@ function sheet(title, body, save, after) {
 async function load() {
   const r = await Promise.all([
     sb.from("categories").select("*").order("sort_order"), sb.from("products").select("*").order("sort_order"),
-    sb.from("faqs").select("*").order("sort_order"), sb.from("settings").select("*"), sb.from("social_links").select("*").order("sort_order")]);
-  const e = r.find(x => x.error); if (e) throw e.error;
+    sb.from("faqs").select("*").order("sort_order"), sb.from("settings").select("*"), sb.from("social_links").select("*").order("sort_order"),
+    sb.from("articles").select("*").order("sort_order")]);
+  const e = r.slice(0, 5).find(x => x.error); if (e) throw e.error;
   S.cats = r[0].data; S.prods = r[1].data; S.faqs = r[2].data; S.socials = r[4].data; S.set = Object.fromEntries(r[3].data.map(x => [x.key, x.value]));
+  S.arts = (r[5] && r[5].data) || [];
 }
 const refresh = async () => { await load(); draw(); };
 async function move(table, key, arr, list, id, dir) {
@@ -72,14 +74,14 @@ const shrink = f => new Promise((res, rej) => {
 function shell() {
   app.innerHTML = `<style>.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
   <header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
-  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
+  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["article", "Article"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
   <main id="view"></main>`;
 }
 function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
   if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
-  else v.innerHTML = { categories: catView, faq: faqView, settings: setView }[S.tab]();
+  else v.innerHTML = { categories: catView, faq: faqView, article: artView,
 }
 
 /* ---------- products ---------- */
@@ -203,6 +205,51 @@ function faqForm(q) {
   });
 }
 
+/* ---------- Article ---------- */
+const artView = () => `<div class="vh"><h1>Article</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${
+  S.arts.map((r, i) => `<article class="row ${r.visible ? "" : "dim"}" data-id="${r.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}</div>
+  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.arts.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></article>`).join("") || '<p class="empty">No articles yet. Tap + Add.</p>'}</div>`;
+function artForm(a) {
+  let img = (a && a.image) || ""; const old = img;
+  sheet(a ? "Edit article" : "New article", `
+    <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
+    <div class="field"><label>Subtitle</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
+    <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
+    <div class="field"><label>Article text</label><textarea name="body" style="min-height:220px">${esc(a && a.body)}</textarea></div>
+    <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
+  async d => {
+    if ($("#ph", d).querySelector(".busy")) throw new Error("Wait for the photo to finish uploading.");
+    const f = new FormData($("form", d)), title = f.get("title").trim();
+    if (!title) throw new Error("Please enter a title.");
+    const row = { title, subtitle: f.get("sub").trim(), image: img, body: f.get("body").trim(), visible: f.get("vis") === "on" };
+    const { error } = a ? await sb.from("articles").update(row).eq("id", a.id) : await sb.from("articles").insert({ ...row, sort_order: nextOrder(S.arts) });
+    if (error) throw error;
+    if (old && old !== img) dropFiles([old]);
+    await refresh(); toast("Saved");
+  },
+  d => {
+    const ph = $("#ph", d);
+    const paint = busy => {
+      ph.innerHTML = (img ? `<div class="ph"><img src="${esc(img)}" alt=""><div><button type="button" data-p="x" aria-label="Remove photo">&#10005;</button></div></div>` : "")
+        + (busy ? '<div class="ph add busy">Uploading...</div>' : "")
+        + `<label class="ph add">${img ? "Change photo" : "+ Add photo"}<input type="file" accept="image/*" hidden></label>`;
+    };
+    paint();
+    ph.onclick = e => { if (e.target.closest("[data-p]")) { img = ""; paint(); } };
+    ph.onchange = async e => {
+      if (e.target.type !== "file") return;
+      const f = e.target.files[0]; if (!f) return; paint(true);
+      try {
+        const blob = await shrink(f), path = `a/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
+        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/webp", cacheControl: "31536000" });
+        if (up.error) throw up.error;
+        img = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      } catch (x) { fail(x); }
+      paint();
+    };
+  });
+}
+
 /* ---------- settings ---------- */
 const FIELDS = [["wa", "WhatsApp number", "Country code first, digits only. Example: 6281234567890"], ["announce", "Top announcement bar", "The pink bar at the very top of every page."], ["infobar", "Info bar", "The blue bar under the menu."]];
 const socRow = (s, i) => `<article class="row" data-id="${s.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(s.label)}</b><small>${esc(s.url)}</small></div>
@@ -260,6 +307,12 @@ app.onclick = async e => {
       if (act === "edit") return socForm(s);
       if (act === "up" || act === "down") return move("social_links", "id", S.socials, S.socials, id, act === "up" ? -1 : 1);
       if (act === "del" && await confirmBox(`Delete the "${s.label}" link?`)) { const { error } = await sb.from("social_links").delete().eq("id", id); if (error) throw error; await refresh(); toast("Deleted"); }
+    } else if (S.tab === "article") {
+      const r = S.arts.find(x => x.id === id);
+      if (act === "new") return artForm();
+      if (act === "edit") return artForm(r);
+      if (act === "up" || act === "down") return move("articles", "id", S.arts, S.arts, id, act === "up" ? -1 : 1);
+      if (act === "del" && await confirmBox(`Delete "${r.title}"? This cannot be undone.`)) { const { error } = await sb.from("articles").delete().eq("id", id); if (error) throw error; if (r.image) dropFiles([r.image]); await refresh(); toast("Deleted"); }
     } else if (S.tab === "faq") {
       const q = S.faqs.find(x => x.id === id);
       if (act === "new") return faqForm();
