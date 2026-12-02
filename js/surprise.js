@@ -3,18 +3,22 @@
   'use strict';
 
   /* ===== EDIT HERE ===== */
-  const IMAGES = ['/assets/surprise.png?v=2'];  // add more: ['/assets/surprise.png', '/assets/surprise2.png']  (one is picked at random)
-  const SOUND = '/assets/surprise.mp3?v=2';     // sound effect file name (put it in the assets folder)
-  const VOLUME = 1;                         // 0 = silent, 1 = full
-  const SHAKE_POWER = 25;                   // smaller = easier to trigger
-  const SIZE = '75vmin';                    // image size
+  const IMAGES = ['/assets/surprise-baru.png'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
+  const SOUND = '/assets/surprise.mp3';          // sound effect file name (put it in the assets folder)
+  const VOLUME = 1;                              // 0 = silent, 1 = full
+  const SHAKE_POWER = 25;                        // smaller = easier to trigger
+  const SIZE = '75vmin';                         // image size
   /* ===================== */
 
-  let busy = false, last = null, hits = [], snd = null;
+  let busy = false, last = null, hits = [], ctx = null, buf = null;
 
   function playSound() {
-    if (!snd) return;
-    try { snd.currentTime = 0; snd.volume = VOLUME; const p = snd.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    if (!ctx || !buf) return;
+    try {
+      if (ctx.state === 'suspended') ctx.resume();
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
+    } catch (e) {}
   }
 
   function show() {
@@ -74,31 +78,15 @@
   function start() {
     if (!document.body.dataset.page) return; // storefront pages only, not admin
 
-    // sound: loaded in advance, unlocked on the first touch (browsers block sound before that)
+    // sound: loaded in advance, unlocked on the first touch
     if (SOUND) {
-      snd = new Audio(SOUND);
-      snd.preload = 'auto';
-      const unlock = () => {
-        snd.muted = true;
-        const p = snd.play();
-        const done = () => { snd.pause(); snd.currentTime = 0; snd.muted = false; };
-        if (p && p.then) p.then(done).catch(() => { snd.muted = false; }); else done();
-      };
-      document.addEventListener('pointerdown', unlock, { once: true });
-    }
-
-    addEventListener('devicemotion', onMotion);
-    const M = window.DeviceMotionEvent;
-    if (M && typeof M.requestPermission === 'function') {
-      // iPhone: motion permission can only be asked after a tap
-      const ask = () => {
-        document.removeEventListener('click', ask, true);
-        M.requestPermission().catch(() => {});
-      };
-      document.addEventListener('click', ask, true);
-    }
-    if (new URLSearchParams(location.search).has('surprise')) setTimeout(show, 600); // test link: ?surprise
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-})();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        ctx = new AC();
+        fetch(SOUND).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+          .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
+          .then(b => { buf = b; })
+          .catch(e => console.warn('Surprise sound problem:', SOUND, e));
+        const unlock = () => { if (ctx.state === 'suspended') ctx.resume(); };
+        ['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { passive: true }));
+      }
