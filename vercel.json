@@ -1,8 +1,12 @@
 {
  "cleanUrls": true,
  "rewrites": [
-  { "source": "/article/:slug", "destination": "/article" }
-],
+  { "source": "/journal/:slug", "destination": "/journal" }
+ ],
+ "redirects": [
+  { "source": "/article", "destination": "/journal", "permanent": true },
+  { "source": "/article/:slug", "destination": "/journal/:slug", "permanent": true }
+ ],
  "headers": [
   {
    "source": "/assets/(.*)",
