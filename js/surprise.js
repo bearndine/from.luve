@@ -4,7 +4,7 @@
   console.log('SURPRISE v3 loaded');
 
   /* ===== EDIT HERE ===== */
-  const IMAGES = ['/assets/surprise-baru.png'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
+  const IMAGES = ['/assets/surprise.png?v=3'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
   const SOUND = '/assets/surprise.mp3';          // sound effect file name (put it in the assets folder)
   const VOLUME = 1;                              // 0 = silent, 1 = full
   const SHAKE_POWER = 25;                        // smaller = easier to trigger
