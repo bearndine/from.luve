@@ -188,10 +188,11 @@ function applySeo(){
   about:{title:'Our Story',description:'Meet From.Luve, a colorful little world of accessories and thoughtful reminders created to make self-love, comfort and everyday kindness feel more approachable.',canonical:'/about.html'},
   faq:{title:'FAQs',description:'Find answers about ordering From.Luve accessories, product availability, payment, delivery and contacting us on WhatsApp.',canonical:'/faq.html'},
   contact:{title:'Contact From.Luve',description:'Questions about From.Luve products, orders or collaborations? Find our social channels and get in touch with us on WhatsApp.',canonical:'/contact.html'},
-  cart:{title:'Your Bag',description:'Review the From.Luve pieces in your shopping bag before sending your order through WhatsApp.',canonical:'/cart.html'}
+  cart:{title:'Your Bag',description:'Review the From.Luve pieces in your shopping bag before sending your order through WhatsApp.',canonical:'/cart.html'},
+  article:{title:'Articles',description:'Read little stories, tips and updates from From.Luve, handmade bracelets, keychains and stickers made for everyday joy.',canonical:'/article'}
  };
- const names={index:'homeTitle',catalog:'catalogTitle',product:'productTitle',about:'aboutTitle',faq:'faqTitle',contact:'contactTitle',cart:'cartTitle'};
- const oldTitles={index:'Home',catalog:'Shop',product:'Product',about:'About',faq:'FAQ',contact:'Contact',cart:'Your Bag'};
+ const names={index:'homeTitle',catalog:'catalogTitle',product:'productTitle',about:'aboutTitle',faq:'faqTitle',contact:'contactTitle',cart:'cartTitle',article:'articleTitle'}
+ const oldTitles={index:'Home',catalog:'Shop',product:'Product',about:'About',faq:'FAQ',contact:'Contact',cart:'Your Bag',article:'Article'}
  const base=defs[page]||defs.index;
  let pageTitle=String(cfg[names[page]]||'').trim();
  if(!pageTitle||pageTitle===oldTitles[page])pageTitle=base.title;
@@ -204,6 +205,16 @@ function applySeo(){
   const item=byId(id)||items[0];
   if(item){pageTitle=item.plain;const detail=String(item.desc||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();if(detail)description=(item.plain+' from From.Luve. '+detail).slice(0,300);}
   if(id)canonical+='?id='+encodeURIComponent(id);
+ }
+  if(page==='article'){
+  const ps=location.pathname.split('/').filter(Boolean);
+  const k=(ps[0]==='article'&&ps[1])?decodeURIComponent(ps[1]):new URLSearchParams(location.search).get('slug');
+  const ar=(Array.isArray(window.ARTICLES)?window.ARTICLES:[]).find(x=>x.slug===k||String(x.id)===k);
+  if(ar){
+   pageTitle=ar.title;
+   if(ar.subtitle)description=String(ar.subtitle);
+   canonical='https://www.fromluveaccessories.com/article/'+encodeURIComponent(ar.slug||ar.id);
+  }
  }
  const title=pageTitle+' | '+String(cfg.siteTitle||'From.Luve');
  document.title=title;
