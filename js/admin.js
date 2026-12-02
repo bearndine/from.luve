@@ -440,6 +440,17 @@ function login() {
     if (error) { $("#lerr").textContent = /invalid/i.test(error.message) ? "Wrong email or password." : error.message; b.disabled = false; } else start();
   };
 }
+/* ---------- tema pink gradient ---------- */
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: `
+  html, body { background: linear-gradient(135deg, #f9b4d4 0%, #fbd3e6 45%, #fde9d6 100%) fixed !important; color: #3b2340 !important; min-height: 100vh; }
+  .panel { background: rgba(255,255,255,.82) !important; border-radius: 24px !important; border: 1px solid rgba(255,255,255,.9) !important; box-shadow: 0 10px 30px rgba(231,121,185,.18) !important; }
+  .btn:not(.alt):not(.danger) { background: linear-gradient(135deg, #ee86bd, #e46aab) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 6px 16px rgba(228,106,171,.35) !important; }
+  .btn.alt, .btn.danger { border-radius: 999px !important; }
+  .btn:hover { filter: brightness(1.05); }
+  input:not([type=checkbox]):not([type=file]), select, textarea { background: #fff8fb !important; border: 1px solid #f3c4dc !important; border-radius: 14px !important; color: #3b2340 !important; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #ee86bd !important; }
+  h1, h2, h3 { color: #3b2340 !important; }
+` }));
 async function start() {
   shell(); $("#view").innerHTML = '<p class="empty">Loading...</p>';
   try { await load(); draw(); } catch (e) { $("#view").innerHTML = '<p class="empty">Could not load data. Check that schema.sql was run in Supabase, then reload.</p>'; fail(e); }
