@@ -97,7 +97,10 @@
           .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
           .then(b => { buf = b; console.log('SURPRISE SOUND READY', b.duration + 's'); })
           .catch(e => console.warn('Surprise sound problem:', SOUND, e));
-        const unlock = () => { if (ctx.state === 'suspended') ctx.resume(); };
+          const unlock = () => {
+          if (ctx.state === 'suspended') ctx.resume();
+          if (el && el.paused && !el.dataset.u) { el.dataset.u = 1; el.muted = true; const p = el.play(); const d = () => { el.pause(); el.currentTime = 0; el.muted = false; }; if (p && p.then) p.then(d).catch(() => { el.muted = false; }); else d(); }
+        };
         ['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { passive: true }));
       }
     }
