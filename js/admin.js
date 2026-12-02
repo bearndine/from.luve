@@ -43,7 +43,7 @@ async function load() {
   const r = await Promise.all([
     sb.from("categories").select("*").order("sort_order"), sb.from("products").select("*").order("sort_order"),
     sb.from("faqs").select("*").order("sort_order"), sb.from("settings").select("*"), sb.from("social_links").select("*").order("sort_order"),
-    sb.from("articles").select("*").order("sort_order")]);
+    sb.from("Journals").select("*").order("sort_order")]);
   const e = r.slice(0, 5).find(x => x.error); if (e) throw e.error;
   S.cats = r[0].data; S.prods = r[1].data; S.faqs = r[2].data; S.socials = r[4].data; S.set = Object.fromEntries(r[3].data.map(x => [x.key, x.value]));
   S.arts = (r[5] && r[5].data) || [];
@@ -74,14 +74,14 @@ const shrink = f => new Promise((res, rej) => {
 function shell() {
   app.innerHTML = `<style>.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
   <header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
-  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["article", "Article"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
+  <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["Journal", "Journal"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
   <main id="view"></main>`;
 }
 function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
   if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
-   else v.innerHTML = { categories: catView, faq: faqView, article: artView, settings: setView }[S.tab]();
+   else v.innerHTML = { categories: catView, faq: faqView, Journal: artView, settings: setView }[S.tab]();
 }
 
 /* ---------- products ---------- */
@@ -92,13 +92,13 @@ const filtered = () => S.prods.filter(p => (S.cat === "all" || p.category_slug =
 function drawList() {
   $("#pchips").innerHTML = [["all", "All"], ...S.cats.map(c => [c.slug, c.label])].map(([k, l]) => `<button class="chip ${S.cat === k ? "on" : ""}" data-c="${esc(k)}">${esc(l)}</button>`).join("");
   const l = filtered();
-  $("#plist").innerHTML = l.length ? l.map((p, i) => `<article class="row ${p.visible ? "" : "dim"}" data-id="${p.id}">
+  $("#plist").innerHTML = l.length ? l.map((p, i) => `<Journal class="row ${p.visible ? "" : "dim"}" data-id="${p.id}">
     <button class="thumb" data-a="edit" aria-label="Edit ${esc(p.name)}"><img src="${esc(p.images[0] || NOIMG)}" alt=""></button>
     <div class="info" data-a="edit"><b>${esc(p.name)}</b><small>${esc(catLabel(p.category_slug))}</small>
       <div class="tags">${p.featured ? "<i>Featured</i>" : ""}${p.in_stock ? "" : '<i class="warn">Sold out</i>'}${p.visible ? "" : '<i class="mute">Hidden</i>'}</div></div>
     <div class="ctl"><button data-a="stock">${p.in_stock ? "Mark sold out" : "Mark in stock"}</button><button data-a="vis">${p.visible ? "Hide" : "Show"}</button>
       <span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < l.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span>
-      <button class="del" data-a="del">Delete</button></div></article>`).join("")
+      <button class="del" data-a="del">Delete</button></div></Journal>`).join("")
     : `<p class="empty">${S.prods.length ? "No products match your search." : "No products yet. Tap + Add to create the first one."}</p>`;
 }
 async function patch(p, f) {
@@ -174,8 +174,8 @@ function prodForm(p) {
 
 /* ---------- categories ---------- */
 const catView = () => `<div class="vh"><h1>Categories</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${
-  S.cats.map((c, i) => `<article class="row" data-id="${esc(c.slug)}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(c.label)}</b><small>${esc(c.blurb || "No description")}</small><small>${S.prods.filter(p => p.category_slug === c.slug).length} products</small></div>
-  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.cats.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></article>`).join("") || '<p class="empty">No categories yet.</p>'}</div>`;
+  S.cats.map((c, i) => `<Journal class="row" data-id="${esc(c.slug)}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(c.label)}</b><small>${esc(c.blurb || "No description")}</small><small>${S.prods.filter(p => p.category_slug === c.slug).length} products</small></div>
+  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.cats.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></Journal>`).join("") || '<p class="empty">No categories yet.</p>'}</div>`;
 function catForm(c, cb) {
   sheet(c ? "Edit category" : "New category", `
     <div class="field"><label>Name</label><input name="label" required maxlength="40" value="${esc(c && c.label)}"></div>
@@ -191,8 +191,8 @@ function catForm(c, cb) {
 
 /* ---------- FAQ ---------- */
 const faqView = () => `<div class="vh"><h1>FAQ</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${
-  S.faqs.map((q, i) => `<article class="row" data-id="${q.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(q.question)}</b><small>${esc(q.answer.slice(0, 110))}${q.answer.length > 110 ? "..." : ""}</small></div>
-  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.faqs.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></article>`).join("") || '<p class="empty">No questions yet. Tap + Add.</p>'}</div>`;
+  S.faqs.map((q, i) => `<Journal class="row" data-id="${q.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(q.question)}</b><small>${esc(q.answer.slice(0, 110))}${q.answer.length > 110 ? "..." : ""}</small></div>
+  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.faqs.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></Journal>`).join("") || '<p class="empty">No questions yet. Tap + Add.</p>'}</div>`;
 function faqForm(q) {
   sheet(q ? "Edit question" : "New question", `
     <div class="field"><label>Question</label><input name="q" required maxlength="160" value="${esc(q && q.question)}"></div>
@@ -205,26 +205,26 @@ function faqForm(q) {
   });
 }
 
-/* ---------- Article ---------- */
-const artView = () => `<div class="vh"><h1>Article</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${
-  S.arts.map((r, i) => `<article class="row ${r.visible ? "" : "dim"}" data-id="${r.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}</div>
-  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.arts.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></article>`).join("") || '<p class="empty">No articles yet. Tap + Add.</p>'}</div>`;
+/* ---------- Journal ---------- */
+const artView = () => `<div class="vh"><h1>Journal</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${
+  S.arts.map((r, i) => `<Journal class="row ${r.visible ? "" : "dim"}" data-id="${r.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}</div>
+  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.arts.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></Journal>`).join("") || '<p class="empty">No Journals yet. Tap + Add.</p>'}</div>`;
 function artForm(a) {
   let img = (a && a.image) || ""; const old = img;
-  sheet(a ? "Edit article" : "New article", `
+  sheet(a ? "Edit Journal" : "New Journal", `
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subtitle</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
-    <div class="field"><label>Article text</label><textarea name="body" style="min-height:220px">${esc(a && a.body)}</textarea></div>
+    <div class="field"><label>Journal text</label><textarea name="body" style="min-height:220px">${esc(a && a.body)}</textarea></div>
     <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
   async d => {
     if ($("#ph", d).querySelector(".busy")) throw new Error("Wait for the photo to finish uploading.");
     const f = new FormData($("form", d)), title = f.get("title").trim();
     if (!title) throw new Error("Please enter a title.");
-       const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "article";
+       const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Journal";
     let slug = (a && a.slug) || base, n = 2; while (S.arts.some(x => x.slug === slug && (!a || x.id !== a.id))) slug = base + "-" + n++;
     const row = { title, slug, subtitle: f.get("sub").trim(), image: img, body: f.get("body").trim(), visible: f.get("vis") === "on" };
-    const { error } = a ? await sb.from("articles").update(row).eq("id", a.id) : await sb.from("articles").insert({ ...row, sort_order: nextOrder(S.arts) });
+    const { error } = a ? await sb.from("Journals").update(row).eq("id", a.id) : await sb.from("Journals").insert({ ...row, sort_order: nextOrder(S.arts) });
     if (error) throw error;
     if (old && old !== img) dropFiles([old]);
     await refresh(); toast("Saved");
@@ -254,8 +254,8 @@ function artForm(a) {
 
 /* ---------- settings ---------- */
 const FIELDS = [["wa", "WhatsApp number", "Country code first, digits only. Example: 6281234567890"], ["announce", "Top announcement bar", "The pink bar at the very top of every page."], ["infobar", "Info bar", "The blue bar under the menu."]];
-const socRow = (s, i) => `<article class="row" data-id="${s.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(s.label)}</b><small>${esc(s.url)}</small></div>
-  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.socials.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></article>`;
+const socRow = (s, i) => `<Journal class="row" data-id="${s.id}" style="grid-template-columns:1fr"><div class="info" data-a="edit"><b>${esc(s.label)}</b><small>${esc(s.url)}</small></div>
+  <div class="ctl"><button data-a="edit">Edit</button><span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < S.socials.length - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span><button class="del" data-a="del">Delete</button></div></Journal>`;
 const setView = () => `<div class="vh"><h1>Settings</h1></div><form class="panel" id="sf">${FIELDS.map(([k, l, h]) => `<div class="field"><label for="s-${k}">${l}</label><input id="s-${k}" name="${k}" value="${esc(S.set[k] || "")}">${h ? `<span class="hint">${h}</span>` : ""}</div>`).join("")}<button class="btn" style="width:100%">Save settings</button></form>
   <div class="vh" style="margin-top:28px"><h1>Social media</h1><button class="btn" data-a="new">+ Add</button></div>
   <div class="list">${S.socials.map(socRow).join("") || '<p class="empty">No social links yet. Tap + Add.</p>'}</div>
@@ -309,12 +309,12 @@ app.onclick = async e => {
       if (act === "edit") return socForm(s);
       if (act === "up" || act === "down") return move("social_links", "id", S.socials, S.socials, id, act === "up" ? -1 : 1);
       if (act === "del" && await confirmBox(`Delete the "${s.label}" link?`)) { const { error } = await sb.from("social_links").delete().eq("id", id); if (error) throw error; await refresh(); toast("Deleted"); }
-    } else if (S.tab === "article") {
+    } else if (S.tab === "Journal") {
       const r = S.arts.find(x => x.id === id);
       if (act === "new") return artForm();
       if (act === "edit") return artForm(r);
-      if (act === "up" || act === "down") return move("articles", "id", S.arts, S.arts, id, act === "up" ? -1 : 1);
-      if (act === "del" && await confirmBox(`Delete "${r.title}"? This cannot be undone.`)) { const { error } = await sb.from("articles").delete().eq("id", id); if (error) throw error; if (r.image) dropFiles([r.image]); await refresh(); toast("Deleted"); }
+      if (act === "up" || act === "down") return move("Journals", "id", S.arts, S.arts, id, act === "up" ? -1 : 1);
+      if (act === "del" && await confirmBox(`Delete "${r.title}"? This cannot be undone.`)) { const { error } = await sb.from("Journals").delete().eq("id", id); if (error) throw error; if (r.image) dropFiles([r.image]); await refresh(); toast("Deleted"); }
     } else if (S.tab === "faq") {
       const q = S.faqs.find(x => x.id === id);
       if (act === "new") return faqForm();
