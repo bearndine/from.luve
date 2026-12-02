@@ -7,7 +7,7 @@ if (!C.supabaseUrl || !C.supabaseKey) {
 }
 const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
 const BUCKET = "product-images", NOIMG = "assets/favicon.png";
-const S = { tab: "overview", productPage:0, cats: [], prods: [], faqs: [], socials: [], set: {}, q: "", cat: "all" };
+const S = { tab: "overview", productPage:0,
 const catLabel = s => (S.cats.find(c => c.slug === s) || {}).label || s;
 const nextOrder = a => a.reduce((m, r) => Math.max(m, r.sort_order || 0), 0) + 10;
 const slugify = s => {
@@ -72,14 +72,13 @@ const shrink = f => new Promise((res, rej) => {
 /* ---------- shell ---------- */
 function shell() {
   app.innerHTML = `<header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
-  <nav class="tabs" aria-label="Admin management areas">${[["overview","Overview"],["studio","Studio"],["products","Products"],["content","Content"],["media","Media Library"],["settings","Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav><main id="view"></main>`;
+  <nav class="tabs" aria-label="Admin management areas">${[["studio","Studio"],["products","Products"],["content","Content"],["media","Media Library"],["settings","Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav><main id="view"></main>`;
 }
 function draw() {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tab));
   const v = $("#view"); if (!v) return;
   if (S.tab !== "studio") v.classList.remove("studio-view");
-  if(S.tab==='overview'){v.innerHTML=workspaceOverview();}
-  else if(S.tab==='content'){v.innerHTML=workspaceContent();}
+  if(S.tab==='content'){v.innerHTML=workspaceContent();}
   else if(S.tab==='media'){window.LUVE_STUDIO_ADMIN.mount(S,sb,toast,fail,'media');}
   else if (S.tab === "studio") { window.LUVE_STUDIO_ADMIN.mount(S, sb, toast, fail,'visual'); }
   else if (S.tab === "products") { if (!$("#plist")) v.innerHTML = prodView(); drawList(); }
