@@ -72,7 +72,7 @@ const shrink = f => new Promise((res, rej) => {
 
 /* ---------- shell ---------- */
 function shell() {
-  app.innerHTML = `<style>.rt-bar{position:sticky;top:0;z-index:2}.rt-bar .on{outline:2px solid #e2558f}.rt{min-height:260px;max-height:420px;overflow-y:auto;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#222;font-size:16px;line-height:1.6;overflow-wrap:break-word}.rt p,.rt div{margin:0 0 10px}.rt h2{font-size:24px;font-weight:700;line-height:1.3;margin:18px 0 8px}.rt h3{font-size:20px;font-weight:600;line-height:1.35;margin:14px 0 6px}.rt h4{font-size:17px;font-weight:700;line-height:1.4;margin:12px 0 6px}.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
+  app.innerHTML = `<style>.rt-bar{position:sticky;top:0;z-index:2}.rt-bar .on{outline:2px solid #e2558f}.rt{min-height:260px;max-height:420px;overflow-y:auto;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#222;font-size:16px;line-height:1.6;overflow-wrap:break-word}.rt,.rt p,.rt div,.rt i,.rt em{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif!important}.rt,.rt p,.rt div{font-weight:400!important}.rt b,.rt strong,.rt b i,.rt i b{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif!important;font-weight:800!important}.rt p,.rt div{margin:0 0 10px}.rt h2{font-size:24px;font-weight:700;line-height:1.3;margin:18px 0 8px}.rt h3{font-size:20px;font-weight:500;line-height:1.35;margin:14px 0 6px}.rt h4{font-size:17px;font-weight:700;line-height:1.4;margin:12px 0 6px}.tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}</style>
   <header class="top-bar"><img src="${esc(C.logo)}" alt="from.luve"><span class="ttl">Admin</span><a class="link" href="index.html" target="_blank" rel="noopener">View site</a><button class="link" data-a="out">Sign out</button></header>
   <nav class="tabs" aria-label="Sections">${[["products", "Products"], ["categories", "Categories"], ["faq", "FAQ"], ["journal", "Journal"], ["settings", "Settings"]].map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("")}</nav>
   <main id="view"></main>`;
@@ -245,7 +245,7 @@ function artForm(a) {
   let img = (a && a.image) || ""; const old = img;
   sheet(a ? "Edit entry" : "New entry", `
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
-    <div class="field"><label>Subtitle</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
+    <div class="field"><label>Subheading</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
     <div class="field"><label>Journal text</label>
       <div class="chips rt-bar"><button type="button" class="chip" data-f="bold"><b>Bold</b></button><button type="button" class="chip" data-f="italic"><i>Italic</i></button><button type="button" class="chip" data-f="h2">Title</button><button type="button" class="chip" data-f="h3">Subheading</button></div>
