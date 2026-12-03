@@ -98,4 +98,32 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (SOUND && AC) {
       ctx = new AC();
-      fetch(SOUND).then(r => { if (!r.ok) throw new Error('HTTP
+      fetch(SOUND).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
+        .then(b => { buf = b; })
+        .catch(e => console.warn('Surprise sound problem:', SOUND, e));
+      // unlock on every tap (phones can put audio back to sleep at any time)
+      const unlock = () => {
+        if (ctx.state !== 'running') ctx.resume().catch(() => {});
+        try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {}
+      };
+      ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {}); });
+    }
+
+    addEventListener('devicemotion', onMotion);
+    const M = window.DeviceMotionEvent;
+    if (M && typeof M.requestPermission === 'function') {
+      // iPhone: motion permission can only be asked after a tap. Keep asking on each tap until granted.
+      const ask = () => {
+        M.requestPermission().then(r => {
+          if (r === 'granted') ['click', 'touchend'].forEach(t => document.removeEventListener(t, ask, true));
+        }).catch(() => {});
+      };
+      ['click', 'touchend'].forEach(t => document.addEventListener(t, ask, true));
+    }
+    if (new URLSearchParams(location.search).has('surprise')) document.addEventListener('click', () => show()); // test link: ?surprise, then click the page
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
