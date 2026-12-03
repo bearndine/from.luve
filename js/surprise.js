@@ -10,36 +10,34 @@
   const SIZE = '75vmin';                        // image size
   /* ===================== */
 
-  let busy = false, last = null, hits = [], ctx = null, buf = null, el = null, pre = [], warm = false;
-
-  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let busy = false, last = null, hits = [], ctx = null, buf = null, pre = [];
 
   function playSound() {
-    const viaCtx = () => {
-      if (!ctx || !buf) return;
-      try {
-        if (ctx.state !== 'running') ctx.resume();
-        const s = ctx.createBufferSource(), g = ctx.createGain();
-        g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
-      } catch (e) { console.warn('SURPRISE webaudio error', e); }
-    };
-    const viaTag = () => {
-      try {
-        if (!el) el = new Audio(SOUND);
-        if (!/surprise\.mp3/.test(el.src)) el.src = SOUND;
-        el.muted = false; el.volume = VOLUME; el.currentTime = 0;
-        const p = el.play();
-        if (p && p.catch) p.catch(e => { console.warn('SURPRISE audio tag blocked:', e.name); viaCtx(); });
-      } catch (e) { viaCtx(); }
-    };
-    if (IOS || !(ctx && buf && ctx.state === 'running')) viaTag(); else viaCtx();
+    if (!ctx || !buf) return;
+    try {
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
+    } catch (e) { console.warn('SURPRISE webaudio error', e); }
+  }
+
+  // wait until audio is running (max 300ms) so sound and picture start together
+  function audioReady() {
+    if (!ctx || ctx.state === 'running') return Promise.resolve();
+    return Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 300))]);
+  }
+
+  function imageReady(img) {
+    return new Promise((ok, no) => {
+      if (img.complete && img.naturalWidth) return ok();
+      img.onload = ok; img.onerror = () => no(new Error('Surprise image not found: ' + img.src));
+    });
   }
 
   function show() {
     if (busy) return;
     busy = true;
     const img = pre[Math.floor(Math.random() * pre.length)] || new Image();
-    const go = () => {
+    Promise.all([imageReady(img), audioReady()]).then(() => {
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center';
       const pic = img.cloneNode();
@@ -70,9 +68,7 @@
       }
       if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
       setTimeout(() => { box.remove(); busy = false; }, 2800);
-    };
-    if (img.complete && img.naturalWidth) go();
-    else { img.onload = go; img.onerror = () => { busy = false; console.warn('Surprise image not found:', img.src); }; }
+    }).catch(e => { busy = false; console.warn(e.message || e); });
   }
 
   function onMotion(e) {
@@ -96,41 +92,10 @@
     // load images in advance, so the picture appears instantly
     pre = IMAGES.map(src => { const i = new Image(); i.src = src; return i; });
 
-    if (SOUND) {
-      el = new Audio(SOUND); el.preload = 'auto';
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        ctx = new AC();
-        fetch(SOUND).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-          .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
-          .then(b => { buf = b; })
-          .catch(e => console.warn('Surprise sound problem:', SOUND, e));
-      }
-      // unlock on EVERY touch (phones can put audio back to sleep at any time)
-      const unlock = () => {
-        if (ctx && ctx.state !== 'running') ctx.resume();
-        try { if (ctx) { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } } catch (e) {}
-               // iPhone/Safari only: unlock the audio tag once, using an empty silent sound (not the real file)
-        if (IOS && el && !el.dataset.u) {
-          el.dataset.u = 1;
-          el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-          const back = () => { el.src = SOUND; el.load(); };
-          try { const p = el.play(); if (p && p.then) p.then(back).catch(back); else back(); } catch (e) { back(); }
-        }
+    // iPhone: let web sound play even when the silent switch is on
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 
-    addEventListener('devicemotion', onMotion);
-    const M = window.DeviceMotionEvent;
-    if (M && typeof M.requestPermission === 'function') {
-      // iPhone: motion permission can only be asked after a tap. Keep asking on each tap until granted.
-      const ask = () => {
-        M.requestPermission().then(r => {
-          if (r === 'granted') ['click', 'touchend'].forEach(t => document.removeEventListener(t, ask, true));
-        }).catch(() => {});
-      };
-      ['click', 'touchend'].forEach(t => document.addEventListener(t, ask, true));
-    }
-    if (new URLSearchParams(location.search).has('surprise')) document.addEventListener('click', () => show()); // test link: ?surprise, then click the page
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-})();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (SOUND && AC) {
+      ctx = new AC();
+      fetch(SOUND).then(r => { if (!r.ok) throw new Error('HTTP
