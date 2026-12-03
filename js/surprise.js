@@ -26,7 +26,8 @@
     const viaTag = () => {
       try {
         if (!el) el = new Audio(SOUND);
-        warm = false; el.muted = false; el.volume = VOLUME; el.currentTime = 0;
+        if (!/surprise\.mp3/.test(el.src)) el.src = SOUND;
+        el.muted = false; el.volume = VOLUME; el.currentTime = 0;
         const p = el.play();
         if (p && p.catch) p.catch(e => { console.warn('SURPRISE audio tag blocked:', e.name); viaCtx(); });
       } catch (e) { viaCtx(); }
@@ -109,12 +110,13 @@
       const unlock = () => {
         if (ctx && ctx.state !== 'running') ctx.resume();
         try { if (ctx) { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } } catch (e) {}
-        // iPhone/Safari only: warm up the audio tag silently once
-        if (IOS && el && el.paused && !el.dataset.u) { el.dataset.u = 1; warm = true; el.volume = 0; const p = el.play(); const d = () => { if (warm) { el.pause(); el.currentTime = 0; } warm = false; el.volume = VOLUME; }; if (p && p.then) p.then(d).catch(() => { warm = false; el.volume = VOLUME; delete el.dataset.u; }); else d(); }
-      };
-      ['pointerdown', 'touchstart', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume(); });
-    }
+               // iPhone/Safari only: unlock the audio tag once, using an empty silent sound (not the real file)
+        if (IOS && el && !el.dataset.u) {
+          el.dataset.u = 1;
+          el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+          const back = () => { el.src = SOUND; el.load(); };
+          try { const p = el.play(); if (p && p.then) p.then(back).catch(back); else back(); } catch (e) { back(); }
+        }
 
     addEventListener('devicemotion', onMotion);
     const M = window.DeviceMotionEvent;
