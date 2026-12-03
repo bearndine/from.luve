@@ -119,12 +119,13 @@
     addEventListener('devicemotion', onMotion);
     const M = window.DeviceMotionEvent;
     if (M && typeof M.requestPermission === 'function') {
-      // iPhone: motion permission can only be asked after a tap
+      // iPhone: motion permission can only be asked after a tap. Keep asking on each tap until granted.
       const ask = () => {
-        document.removeEventListener('click', ask, true);
-        M.requestPermission().catch(() => {});
+        M.requestPermission().then(r => {
+          if (r === 'granted') ['click', 'touchend'].forEach(t => document.removeEventListener(t, ask, true));
+        }).catch(() => {});
       };
-      document.addEventListener('click', ask, true);
+      ['click', 'touchend'].forEach(t => document.addEventListener(t, ask, true));
     }
     if (new URLSearchParams(location.search).has('surprise')) document.addEventListener('click', () => show()); // test link: ?surprise, then click the page
   }
