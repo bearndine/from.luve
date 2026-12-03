@@ -109,7 +109,7 @@
       const unlock = () => {
         if (ctx && ctx.state !== 'running') ctx.resume();
         try { if (ctx) { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } } catch (e) {}
-        if (el && el.paused && !el.dataset.u) { const p = el.play(); const d = () => { el.pause(); el.currentTime = 0; el.dataset.u = 1; }; if (p && p.then) p.then(d).catch(() => {}); else d(); }
+               if (el && el.paused && !el.dataset.u) { el.dataset.u = 1; el.volume = 0; const p = el.play(); const d = () => { el.pause(); el.currentTime = 0; el.volume = VOLUME; }; if (p && p.then) p.then(d).catch(() => { el.volume = VOLUME; delete el.dataset.u; }); else d(); }
       };
       ['pointerdown', 'touchstart', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
       document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume(); });
