@@ -4,12 +4,23 @@
 
   /* ===== EDIT HERE ===== */
   const IMAGES = ['/assets/surprise.png?v=3'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
+  const SOUND = '/assets/surprise.mp3?v=3';     // sound effect ('' = no sound)
+  const VOLUME = 1;                             // 0 = silent, 1 = full
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
   const FLOWERS = 34;                           // how many flowers pop (0 = none)
   /* ===================== */
 
-  let busy = false, last = null, hits = [], pre = [];
+  let busy = false, last = null, hits = [], pre = [], ctx = null, buf = null;
+
+  function playSound() {
+    if (!ctx || !buf) return;
+    try {
+      if (ctx.state !== 'running') ctx.resume();
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
+    } catch (e) {}
+  }
 
   function show() {
     if (busy) return;
@@ -23,6 +34,7 @@
       pic.style.cssText = `width:${SIZE};height:${SIZE};object-fit:contain;position:relative;z-index:2`;
       box.append(pic);
       document.body.append(box);
+      playSound(); // sound and animation start together
       pic.animate([
         { transform: 'translateY(60vh) scale(.1) rotateY(0deg)', opacity: 0 },
         { transform: 'translateY(0) scale(1.15) rotateY(360deg)', opacity: 1, offset: .25 },
@@ -33,13 +45,13 @@
         { transform: 'translateY(55vh) scale(.2) rotate(25deg)', opacity: 0 }
       ], { duration: 2600, easing: 'ease-in-out', fill: 'forwards' });
 
-      // flower pop: flowers bounce out in a ring around the picture
+      // flower pop
       const symbols = ['✿', '❀', '❁', '✾', '❃'];
       const colors = ['#ff8fc0', '#ffb3d6', '#ffd86b', '#e2558f', '#ffffff', '#c9a7ff'];
       for (let i = 0; i < FLOWERS; i++) {
         const f = document.createElement('span');
         const ang = (i / FLOWERS) * Math.PI * 2 + (Math.random() - .5) * .35;
-        const dist = 24 + Math.random() * 24;               // distance from center (vmin)
+        const dist = 24 + Math.random() * 24;
         const x = (Math.cos(ang) * dist).toFixed(1), y = (Math.sin(ang) * dist).toFixed(1);
         const base = `translate(-50%,-50%) translate(${x}vmin,${y}vmin)`;
         f.textContent = symbols[i % symbols.length];
@@ -79,8 +91,20 @@
   function start() {
     if (!document.body.dataset.page) return; // storefront pages only, not admin
 
-    // load images in advance, so the picture appears instantly
+    // load images in advance
     pre = IMAGES.map(src => { const i = new Image(); i.src = src; return i; });
+
+    // sound: decode in advance, unlock on tap
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (SOUND && AC) {
+      ctx = new AC();
+      fetch(SOUND).then(r => r.arrayBuffer())
+        .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
+        .then(b => { buf = b; })
+        .catch(e => console.warn('Surprise sound problem:', e));
+      const unlock = () => { if (ctx.state !== 'running') ctx.resume(); };
+      ['touchend', 'click'].forEach(t => document.addEventListener(t, unlock, true));
+    }
 
     addEventListener('devicemotion', onMotion);
     const M = window.DeviceMotionEvent;
