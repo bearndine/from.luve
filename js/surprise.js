@@ -10,7 +10,7 @@
   const SIZE = '75vmin';                        // image size
   /* ===================== */
 
-  let busy = false, last = null, hits = [], ctx = null, buf = null, el = null, pre = [];
+  let busy = false, last = null, hits = [], ctx = null, buf = null, el = null, pre = [], warm = false;
 
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -26,7 +26,7 @@
     const viaTag = () => {
       try {
         if (!el) el = new Audio(SOUND);
-        el.muted = false; el.volume = VOLUME; el.currentTime = 0;
+        warm = false; el.muted = false; el.volume = VOLUME; el.currentTime = 0;
         const p = el.play();
         if (p && p.catch) p.catch(e => { console.warn('SURPRISE audio tag blocked:', e.name); viaCtx(); });
       } catch (e) { viaCtx(); }
@@ -109,7 +109,8 @@
       const unlock = () => {
         if (ctx && ctx.state !== 'running') ctx.resume();
         try { if (ctx) { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } } catch (e) {}
-               if (el && el.paused && !el.dataset.u) { el.dataset.u = 1; el.volume = 0; const p = el.play(); const d = () => { el.pause(); el.currentTime = 0; el.volume = VOLUME; }; if (p && p.then) p.then(d).catch(() => { el.volume = VOLUME; delete el.dataset.u; }); else d(); }
+        // iPhone/Safari only: warm up the audio tag silently once
+        if (IOS && el && el.paused && !el.dataset.u) { el.dataset.u = 1; warm = true; el.volume = 0; const p = el.play(); const d = () => { if (warm) { el.pause(); el.currentTime = 0; } warm = false; el.volume = VOLUME; }; if (p && p.then) p.then(d).catch(() => { warm = false; el.volume = VOLUME; delete el.dataset.u; }); else d(); }
       };
       ['pointerdown', 'touchstart', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
       document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume(); });
