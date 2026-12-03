@@ -12,22 +12,26 @@
 
   let busy = false, last = null, hits = [], ctx = null, buf = null, el = null, pre = [];
 
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
   function playSound() {
-    // main way: Web Audio (best timing). Backup: normal audio tag.
-    if (ctx && buf && ctx.state === 'running') {
+    const viaCtx = () => {
+      if (!ctx || !buf) return;
       try {
+        if (ctx.state !== 'running') ctx.resume();
         const s = ctx.createBufferSource(), g = ctx.createGain();
         g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
-        return;
       } catch (e) { console.warn('SURPRISE webaudio error', e); }
-    }
-    try {
-      if (ctx && ctx.state === 'suspended') ctx.resume();
-      if (!el) el = new Audio(SOUND);
-      el.muted = false; el.volume = VOLUME; el.currentTime = 0;
-      const p = el.play();
-      if (p && p.catch) p.catch(e => console.warn('SURPRISE audio tag blocked:', e.name));
-    } catch (e) { console.warn('SURPRISE play error', e); }
+    };
+    const viaTag = () => {
+      try {
+        if (!el) el = new Audio(SOUND);
+        el.muted = false; el.volume = VOLUME; el.currentTime = 0;
+        const p = el.play();
+        if (p && p.catch) p.catch(e => { console.warn('SURPRISE audio tag blocked:', e.name); viaCtx(); });
+      } catch (e) { viaCtx(); }
+    };
+    if (IOS || !(ctx && buf && ctx.state === 'running')) viaTag(); else viaCtx();
   }
 
   function show() {
@@ -100,16 +104,15 @@
           .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
           .then(b => { buf = b; })
           .catch(e => console.warn('Surprise sound problem:', SOUND, e));
-        // unlock on touch: keep trying until the audio is really running
-                // unlock on EVERY touch (phones can put audio back to sleep at any time)
-        const unlock = () => {
-          if (ctx.state !== 'running') ctx.resume();
-          try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {}
-          if (el && el.paused) { el.muted = true; const p = el.play(); const d = () => { el.pause(); el.currentTime = 0; el.muted = false; }; if (p && p.then) p.then(d).catch(() => { el.muted = false; }); else d(); }
-        };
-        ['pointerdown', 'touchstart', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.state !== 'running') ctx.resume(); });
       }
+      // unlock on EVERY touch (phones can put audio back to sleep at any time)
+      const unlock = () => {
+        if (ctx && ctx.state !== 'running') ctx.resume();
+        try { if (ctx) { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } } catch (e) {}
+        if (el && el.paused && !el.dataset.u) { const p = el.play(); const d = () => { el.pause(); el.currentTime = 0; el.dataset.u = 1; }; if (p && p.then) p.then(d).catch(() => {}); else d(); }
+      };
+      ['pointerdown', 'touchstart', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume(); });
     }
 
     addEventListener('devicemotion', onMotion);
