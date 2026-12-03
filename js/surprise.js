@@ -6,6 +6,7 @@
   const IMAGES = ['/assets/surprise.png?v=3'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
+  const FLOWERS = 34;                           // how many flowers pop (0 = none)
   /* ===================== */
 
   let busy = false, last = null, hits = [], pre = [];
@@ -31,17 +32,28 @@
         { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .78 },
         { transform: 'translateY(55vh) scale(.2) rotate(25deg)', opacity: 0 }
       ], { duration: 2600, easing: 'ease-in-out', fill: 'forwards' });
-      const colors = ['#ff8fc0', '#ffd86b', '#a8e6a1', '#9fd3ff', '#e2558f'];
-      for (let i = 0; i < 45; i++) {
-        const p = document.createElement('span'), a = Math.random() * Math.PI * 2, r = 25 + Math.random() * 55;
-        p.textContent = ['♥', '✦', '✿', '●'][i % 4];
-        p.style.cssText = `position:absolute;left:50%;top:50%;color:${colors[i % 5]};font-size:${12 + Math.random() * 22}px;opacity:0`;
-        box.append(p);
-        p.animate([
-          { transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 },
-          { transform: `translate(${Math.cos(a) * r}vmax,${Math.sin(a) * r + 15}vmax) rotate(${Math.random() * 540}deg)`, opacity: 0 }
-        ], { duration: 1300 + Math.random() * 900, delay: 400 + Math.random() * 250, easing: 'cubic-bezier(.15,.7,.4,1)' });
+
+      // flower pop: flowers bounce out in a ring around the picture
+      const symbols = ['✿', '❀', '❁', '✾', '❃'];
+      const colors = ['#ff8fc0', '#ffb3d6', '#ffd86b', '#e2558f', '#ffffff', '#c9a7ff'];
+      for (let i = 0; i < FLOWERS; i++) {
+        const f = document.createElement('span');
+        const ang = (i / FLOWERS) * Math.PI * 2 + (Math.random() - .5) * .35;
+        const dist = 24 + Math.random() * 24;               // distance from center (vmin)
+        const x = (Math.cos(ang) * dist).toFixed(1), y = (Math.sin(ang) * dist).toFixed(1);
+        const base = `translate(-50%,-50%) translate(${x}vmin,${y}vmin)`;
+        f.textContent = symbols[i % symbols.length];
+        f.style.cssText = `position:absolute;left:50%;top:50%;color:${colors[i % colors.length]};font-size:${22 + Math.random() * 30}px;line-height:1;opacity:0;text-shadow:0 2px 6px rgba(226,85,143,.35);z-index:3`;
+        box.append(f);
+        f.animate([
+          { transform: `${base} scale(0) rotate(-120deg)`, opacity: 0 },
+          { transform: `${base} scale(1.45) rotate(15deg)`, opacity: 1, offset: .28 },
+          { transform: `${base} scale(.92) rotate(-6deg)`, opacity: 1, offset: .42 },
+          { transform: `${base} scale(1) rotate(0deg)`, opacity: 1, offset: .75 },
+          { transform: `translate(-50%,-50%) translate(${x}vmin,${(+y + 6).toFixed(1)}vmin) scale(.5) rotate(40deg)`, opacity: 0 }
+        ], { duration: 1700, delay: 150 + Math.random() * 650, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'both' });
       }
+
       if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
       setTimeout(() => { box.remove(); busy = false; }, 2800);
     };
