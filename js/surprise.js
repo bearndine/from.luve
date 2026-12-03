@@ -4,40 +4,17 @@
 
   /* ===== EDIT HERE ===== */
   const IMAGES = ['/assets/surprise.png?v=3'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
-  const SOUND = '/assets/surprise.mp3?v=3';     // sound effect file (put it in the assets folder)
-  const VOLUME = 1;                             // 0 = silent, 1 = full
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
   /* ===================== */
 
-  let busy = false, last = null, hits = [], ctx = null, buf = null, pre = [];
-
-  function playSound() {
-    if (!ctx || !buf) return;
-    try {
-      const s = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0);
-    } catch (e) { console.warn('SURPRISE webaudio error', e); }
-  }
-
-  // wait until audio is running (max 300ms) so sound and picture start together
-  function audioReady() {
-    if (!ctx || ctx.state === 'running') return Promise.resolve();
-    return Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 300))]);
-  }
-
-  function imageReady(img) {
-    return new Promise((ok, no) => {
-      if (img.complete && img.naturalWidth) return ok();
-      img.onload = ok; img.onerror = () => no(new Error('Surprise image not found: ' + img.src));
-    });
-  }
+  let busy = false, last = null, hits = [], pre = [];
 
   function show() {
     if (busy) return;
     busy = true;
     const img = pre[Math.floor(Math.random() * pre.length)] || new Image();
-    Promise.all([imageReady(img), audioReady()]).then(() => {
+    const go = () => {
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center';
       const pic = img.cloneNode();
@@ -45,7 +22,6 @@
       pic.style.cssText = `width:${SIZE};height:${SIZE};object-fit:contain;position:relative;z-index:2`;
       box.append(pic);
       document.body.append(box);
-      playSound(); // same moment the animation starts
       pic.animate([
         { transform: 'translateY(60vh) scale(.1) rotateY(0deg)', opacity: 0 },
         { transform: 'translateY(0) scale(1.15) rotateY(360deg)', opacity: 1, offset: .25 },
@@ -68,7 +44,9 @@
       }
       if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
       setTimeout(() => { box.remove(); busy = false; }, 2800);
-    }).catch(e => { busy = false; console.warn(e.message || e); });
+    };
+    if (img.complete && img.naturalWidth) go();
+    else { img.onload = go; img.onerror = () => { busy = false; console.warn('Surprise image not found:', img.src); }; }
   }
 
   function onMotion(e) {
@@ -91,25 +69,6 @@
 
     // load images in advance, so the picture appears instantly
     pre = IMAGES.map(src => { const i = new Image(); i.src = src; return i; });
-
-    // iPhone: let web sound play even when the silent switch is on
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (SOUND && AC) {
-      ctx = new AC();
-      fetch(SOUND).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-        .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
-        .then(b => { buf = b; })
-        .catch(e => console.warn('Surprise sound problem:', SOUND, e));
-      // unlock on every tap (phones can put audio back to sleep at any time)
-      const unlock = () => {
-        if (ctx.state !== 'running') ctx.resume().catch(() => {});
-        try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {}
-      };
-      ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {}); });
-    }
 
     addEventListener('devicemotion', onMotion);
     const M = window.DeviceMotionEvent;
