@@ -4,7 +4,7 @@
 
   /* ===== EDIT HERE ===== */
   const IMAGES = ['/assets/surprise.png?v=3'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
-  const SOUND = '/assets/surprise.mp3?v=3';     // sound effect ('' = no sound)
+  const SOUND = '/assets/surprise.mp3?v=4';   // sound effect ('' = no sound)
   const VOLUME = 1;                             // 0 = silent, 1 = full
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
