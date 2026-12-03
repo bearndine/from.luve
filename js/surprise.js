@@ -101,12 +101,14 @@
           .then(b => { buf = b; })
           .catch(e => console.warn('Surprise sound problem:', SOUND, e));
         // unlock on touch: keep trying until the audio is really running
+                // unlock on EVERY touch (phones can put audio back to sleep at any time)
         const unlock = () => {
           if (ctx.state !== 'running') ctx.resume();
           try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {}
-          if (ctx.state === 'running') ['pointerdown', 'touchend', 'click'].forEach(t => document.removeEventListener(t, unlock, true));
+          if (el && el.paused) { el.muted = true; const p = el.play(); const d = () => { el.pause(); el.currentTime = 0; el.muted = false; }; if (p && p.then) p.then(d).catch(() => { el.muted = false; }); else d(); }
         };
-        ['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+        ['pointerdown', 'touchstart', 'touchend', 'click'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.state !== 'running') ctx.resume(); });
       }
     }
 
