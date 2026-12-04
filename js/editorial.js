@@ -67,27 +67,56 @@ function makeWhatsApp(){const phone=String(settings('wa',C.wa||'')).replace(/\D/
 function cartPage(){const lines=validLines(),missing=missingLines(),known=sumKnown(),allPriced=lines.every(({p})=>p.price!=null);return `<main>${mast(t('cart_kicker','YOUR LITTLE BAG'),t('cart_title','Your favorites, all together.'),t('cart_description','Review your pieces before continuing to WhatsApp.'))}<section class="section cream"><div class="wrap">${lines.length||missing.length?`<div class="cart-layout"><div class="card-panel"><h3>${esc(t('cart_items_title','Your picks ♡'))}</h3>${lines.map(({x,p})=>`<div class="cart-line">${image(p,p.plain)}<div><h3>${esc(p.plain)}</h3><p>${esc(x.variant)} · ${money(p.price)}</p><div class="counter"><button data-down="${cart.indexOf(x)}" aria-label="Decrease quantity of ${esc(p.plain)}" ${x.qty===1?'disabled':''}>−</button><strong>${x.qty}</strong><button data-up="${cart.indexOf(x)}" aria-label="Increase quantity of ${esc(p.plain)}">+</button></div></div><button class="remove-item" data-remove="${cart.indexOf(x)}" aria-label="Remove ${esc(p.plain)}">Remove</button></div>`).join('')}${missing.map(x=>`<div class="cart-line"><div class="unavailable-image">♡</div><div><h3>${esc(x.snapshotName||'Previously selected item')}</h3><p>Temporarily unavailable: check your connection or remove this item.</p></div><button class="remove-item" data-remove="${cart.indexOf(x)}">Remove</button></div>`).join('')}<label class="note-label" for="orderNote">${esc(t('cart_note_label','Note for From.Luve'))}</label><textarea class="text-field" id="orderNote" rows="4" maxlength="1000" placeholder="${esc(st('commerce','notePlaceholder','Anything you would like us to know?'))}">${esc(note)}</textarea></div><aside class="card-panel cart-summary"><h3>Order summary</h3><p>${count()} items selected</p><div class="cart-total"><span>${allPriced?'Product subtotal':'Known-price subtotal'}</span><strong>Rp ${known.toLocaleString('id-ID')}</strong></div><p>${allPriced?'':'Some prices are available only on request. '}${esc(st('commerce','cartNotice','Shipping and final total are confirmed with From.Luve.'))}</p>${missing.length||!makeWhatsApp()?`<button class="button" disabled>${missing.length?'Review unavailable items first':'WhatsApp contact unavailable'}</button>`:`<a class="button" id="checkoutWhatsApp" target="_blank" rel="noopener noreferrer" href="${esc(makeWhatsApp())}">${esc(t('cart_checkout','Continue to WhatsApp ↗'))}</a>`}<div class="info-band">Your bag is saved in this browser. Opening WhatsApp does not clear it.</div></aside></div>`:`<div class="card-panel empty-bag"><h2>${esc(t('cart_empty_title','Just a little empty ♡'))}</h2><p>${esc(t('cart_empty_desc','Let’s find something cute for your bag.'))}</p>${linkButton('Explore the shop ↗')}</div>`}</div></section></main>`}
 function about(){const p=items.find(x=>x.cat==='keychain')||items[0];if(!p)return `<main>${mast(t('about_kicker','HELLO FROM.LUVE'),t('about_title','A little brand, a lot of heart.'),t('about_description','Here for the little things that make every day sweeter.'))}</main>`;return `<main>${mast(t('about_kicker','HELLO FROM.LUVE'),t('about_title','A little brand, a lot of heart.'),t('about_description','Here for the little things that make every day sweeter.'))}<section class="section cream"><div class="wrap story-grid">${(()=>{const v=med('aboutImage');return v?`<img src="${esc(v)}" alt="From.Luve editorial story photo" loading="lazy">`:image(getChosenProduct('aboutProduct',p),'Official From.Luve product photography')})()}<div><span class="eyebrow">${esc(t('about_section_kicker','OUR LITTLE WORLD'))}</span><h2>${esc(t('about_heading','Made to bring a little joy.'))}</h2><p>${esc(t('about_paragraph1','From.Luve is a soft and playful accessories brand built around everyday moments. From bracelets to keychains and stickers, each collection has its own character and feeling.'))}</p><p>${esc(t('about_paragraph2','We believe small things can carry meaningful stories.'))}</p>${linkButton('Explore the collection ↗')}</div></div></section></main>`}
 function faq(){const Q=(Array.isArray(window.FAQS)&&window.FAQS.length?window.FAQS.map(x=>[x.question,x.answer]):[['How do I place an order?','Choose a product, add it to your bag, and continue through WhatsApp.'],['How do I check prices?','Prices marked on request are confirmed in WhatsApp.'],['How much is shipping?','Shipping charges depend on the order and destination, and are confirmed in chat.'],['Can I change my cart?','Yes. You can change the quantity or remove items before submitting.']]);return `<main>${mast(t('faq_kicker','A LITTLE HELP'),t('faq_title','Questions? We got you.'),t('faq_description','A few answers for a smooth shopping experience.'))}<section class="section cream"><div class="wrap faq-list">${Q.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section></main>`}
+const splitCells=l=>{const out=[];let c='';for(let k=0;k<l.length;k++){const ch=l[k];if(ch==='\\'&&l[k+1]==='|'){c+='|';k++;}else if(ch==='|'){out.push(c.trim());c='';}else c+=ch;}out.push(c.trim());return out;};
+const jInline=s=>esc(s).replace(/\[(\/?)b\]/g,'<$1strong>').replace(/\[(\/?)i\]/g,'<$1em>')
+ .replace(/(^|[^\w])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g,'$1<strong>$2</strong>').replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g,'$1<em>$2</em>');
 function waFormat(body){
- return String(body||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
-  const pic=l.match(/^!\[\]\((https?:\/\/[^\s)]+)\)$/);
-  if(pic)return `<img src="${esc(pic[1])}" alt="" loading="lazy">`;
-  const m=l.match(/^(#{2,4})\s*(.+)$/),tag=m?'h'+m[1].length:'p';
-  const x=esc(m?m[2]:l).replace(/\[(\/?)b\]/g,'<$1strong>').replace(/\[(\/?)i\]/g,'<$1em>')
-   .replace(/(^|[^\w])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g,'$1<strong>$2</strong>').replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g,'$1<em>$2</em>');
-  return `<${tag}>${x}</${tag}>`;
- }).join('');
+ const L=String(body||'').replace(/\r/g,'').split('\n'),out=[];
+ for(let k=0;k<L.length;k++){
+  const l=L[k],t=l.trim();if(!t)continue;
+  if(t==='[br]'){out.push('<p class="jr-gap"><br></p>');continue;}
+  if(t==='[table]'){
+   const rows=[];k++;
+   while(k<L.length&&L[k].trim()!=='[/table]'){rows.push(splitCells(L[k]));k++;}
+   if(rows.length){const n=Math.max(1,...rows.map(r=>r.length));
+    out.push('<div class="jr-table-wrap"><table class="jr-table">'+rows.map((r,ri)=>'<tr>'+Array.from({length:n},(_,i)=>{const c=jInline(r[i]||'');return ri===0?'<th>'+c+'</th>':'<td>'+c+'</td>';}).join('')+'</tr>').join('')+'</table></div>');}
+   continue;
+  }
+  const pic=t.match(/^!\[\]\((https?:\/\/[^\s)]+)\)$/);
+  if(pic){out.push(`<img src="${esc(pic[1])}" alt="" loading="lazy">`);continue;}
+  const m=t.match(/^(#{2,4})\s*(.+)$/),tag=m?'h'+m[1].length:'p';
+  out.push(`<${tag}>${jInline(m?m[2]:l.replace(/\s+$/,''))}</${tag}>`);
+ }
+ return out.join('');
 }
-function journal(){
- if(!document.getElementById('journalCss')){const s=document.createElement('style');s.id='journalCss';s.textContent='.journal-list{display:grid;gap:24px}.journal-row{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:32px;align-items:center;padding:18px;background:#fff;border-radius:var(--radius,24px);text-decoration:none;color:inherit;box-shadow:0 6px 20px rgba(0,0,0,.06)}.journal-row img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px}.journal-row h3{margin:0 0 12px;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.2}.journal-row p{margin:0;opacity:.75;font-size:1.2rem;line-height:1.5}.journal-detail{max-width:760px;margin:0 auto}.journal-detail img{width:100%;max-height:420px;object-fit:cover;border-radius:var(--radius,24px);margin:18px 0}.journal-detail h1{margin:6px 0}.journal-sub{opacity:.75;margin:0 0 16px}.journal-body{line-height:1.7}.journal-body p{margin:0 0 14px}.journal-body h2{font-size:1.5rem;font-weight:700}.journal-body p{font-weight:400}.journal-body{font-size:1.1rem}.journal-body strong,.journal-body h4,.journal-body h4 *{font-weight:800;-webkit-text-stroke:.7px currentColor;paint-order:stroke fill}.journal-body h3{font-size:1.25rem;font-weight:500}.journal-body h4{font-size:1.05rem;font-weight:700;line-height:1.4;margin:18px 0 8px}.journal-body img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;margin:18px 0}@media(max-width:700px){.journal-row{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px;align-items:start}.journal-row h3{font-size:1.45rem;margin-bottom:8px}.journal-row p{font-size:1.05rem}.journal-row>div:last-child{padding:0 6px 8px}.journal-row>div:first-child:empty{display:none}}';document.head.append(s);}
- const list=Array.isArray(window.JOURNAL)?window.JOURNAL:[];
- const parts=location.pathname.split('/').filter(Boolean);
- const qs=new URLSearchParams(location.search);
- const key=(parts[0]==='journal'&&parts[1])?decodeURIComponent(parts[1]):(qs.get('slug')||qs.get('id'));
- const a=key?list.find(x=>x.slug===key||String(x.id)===key):null;
- if(a&&location.search){history.replaceState(null,'','/journal/'+encodeURIComponent(a.slug||a.id));}
- if(a){return `<main><section class="section cream"><div class="wrap journal-detail"><p class="breadcrumbs"><a href="/journal">Journal</a> / ${esc(a.title)}</p><h1>${esc(a.title)}</h1>${a.subtitle?`<p class="journal-sub">${esc(a.subtitle)}</p>`:''}${a.image?`<img src="${esc(a.image)}" alt="${esc(a.title)}">`:''}<div class="journal-body">${waFormat(a.body)}</div><p style="margin-top:24px"><a class="button" href="/journal">← All entries</a></p></div></section></main>`;}
- return `<main>${mast(t('journal_kicker','LITTLE STORIES'),t('journal_title','Journal'),t('journal_description','Read our latest stories and tips.'))}<section class="section cream"><div class="wrap journal-list">${list.length?list.map(x=>`<a class="journal-row" href="/journal/${encodeURIComponent(x.slug||x.id)}">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:'<div></div>'}<div><h3>${esc(x.title)}</h3><p>${esc(x.subtitle||'')}</p></div></a>`).join(''):'<div class="card-panel">No journals yet. Check back soon ♡</div>'}</div></section></main>`;
-}
+ if(!document.getElementById('journalCss')){const s=document.createElement('style');s.id='journalCss';s.textContent=`
+.journal-list{display:grid;gap:22px;max-width:980px;margin:0 auto}
+.journal-row{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:28px;align-items:center;padding:16px;background:#fff;border-radius:var(--radius,24px);text-decoration:none;color:inherit;box-shadow:0 6px 20px rgba(0,0,0,.06);transition:transform .2s,box-shadow .2s}
+.journal-row:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.1)}
+.journal-row img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px;display:block}
+.journal-row h3{margin:0 0 10px;font-size:clamp(1.35rem,2.6vw,2rem);line-height:1.25}
+.journal-row p{margin:0;opacity:.75;font-size:1.05rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.journal-detail{max-width:720px;margin:0 auto}
+.journal-detail .breadcrumbs{margin-bottom:18px}
+.journal-detail h1{margin:0 0 10px;font-size:clamp(1.9rem,4.5vw,2.9rem);line-height:1.18}
+.journal-sub{opacity:.75;margin:0 0 22px;font-size:1.15rem;line-height:1.55}
+.journal-detail>img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius,24px);margin:0 0 30px;display:block}
+.journal-body{font-size:1.08rem;line-height:1.85;overflow-wrap:break-word}
+.journal-body>*:first-child{margin-top:0}
+.journal-body p{margin:0 0 1.15em;font-weight:400;white-space:pre-wrap}
+.journal-body p.jr-gap{margin:0;min-height:1.4em}
+.journal-body h2{font-size:clamp(1.5rem,3.2vw,1.95rem);line-height:1.25;font-weight:700;margin:2.1em 0 .6em}
+.journal-body h3{font-size:1.3rem;line-height:1.3;font-weight:500;margin:1.7em 0 .5em}
+.journal-body h4{font-size:1.08rem;line-height:1.4;font-weight:700;margin:1.4em 0 .4em}
+.journal-body strong,.journal-body h4,.journal-body h4 *{font-weight:800;-webkit-text-stroke:.7px currentColor;paint-order:stroke fill}
+.journal-body img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;margin:1.6em auto;border-radius:16px}
+.journal-body .jr-table-wrap{overflow-x:auto;margin:1.6em 0;border-radius:14px;border:1px solid rgba(0,0,0,.1);background:#fff}
+.journal-body .jr-table{border-collapse:collapse;width:100%;min-width:480px;font-size:.98rem;line-height:1.5}
+.journal-body .jr-table th,.journal-body .jr-table td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(0,0,0,.08)}
+.journal-body .jr-table th{background:var(--soft,#fdeaf3);font-weight:700}
+.journal-body .jr-table td+td,.journal-body .jr-table th+th{border-left:1px solid rgba(0,0,0,.06)}
+.journal-body .jr-table tr:last-child td{border-bottom:0}
+@media(max-width:700px){.journal-row{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px;align-items:start}.journal-row h3{font-size:1.4rem;margin-bottom:8px}.journal-row p{font-size:1rem}.journal-row>div:last-child{padding:0 6px 8px}.journal-row>div:first-child:empty{display:none}.journal-body{font-size:1.03rem;line-height:1.8}}`;document.head.append(s);}
 function contact(){return `<main>${mast(t('contact_kicker','SAY HELLO'),t('contact_title',"Let's keep in touch."),t('contact_description','Questions or ideas? Find us on social media.'))}<section class="section cream"><div class="wrap contact-grid"><article class="card-panel"><span class="eyebrow">SOCIALS</span><h3>${esc(t('contact_social_title','Come say hi ♡'))}</h3><p>${esc(t('contact_social_desc','Follow our little world for new collections and updates.'))}</p>${socials().map(s=>url(s.href)?`<p><a class="tiny-link" target="_blank" rel="noopener noreferrer" href="${esc(url(s.href))}">${esc(s.label)} ↗</a></p>`:`<p>${esc(s.label)}: link coming soon</p>`).join('')}</article><article class="card-panel"><span class="eyebrow">CONTACT</span><h3>${esc(t('contact_message_title','A little message'))}</h3><p>${esc(t('contact_message_desc','Have a question about a product? Chat directly with From.Luve.'))}</p><a class="button" target="_blank" rel="noopener noreferrer" href="${esc(url('https://wa.me/'+String(settings('wa',C.wa||'')).replace(/\D/g,'')+'?text='+encodeURIComponent('Halo From.Luve! Aku mau tanya tentang produk ♡')))}">Chat on WhatsApp ↗</a></article></div></section></main>`}
 function notify(t){const el=$('#toast');if(!el)return;el.textContent=t;el.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove('show'),2500)}
 function updateBag(){const n=count();if($('#bagCounter'))$('#bagCounter').textContent=n;if($('#mobileCartCount'))$('#mobileCartCount').textContent=n}
