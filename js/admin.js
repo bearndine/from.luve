@@ -222,9 +222,8 @@ const jInline = s => esc(s).replace(/\[(\/?)([bi])\]/g, "<$1$2>")
 function tableHtml(rows) {
   rows = rows.length ? rows : [[""]];
   const n = Math.max(1, ...rows.map(r => r.length));
-  const head = '<tr><th class="rt-corner" contenteditable="false"></th>' + Array.from({ length: n }, (_, i) => `<th class="rt-col" contenteditable="false">${colName(i)}</th>`).join("") + "</tr>";
-  const body = rows.map((r, ri) => `<tr><th class="rt-row" contenteditable="false">${ri + 1}</th>` + Array.from({ length: n }, (_, i) => `<td contenteditable="true">${esc(r[i] || "")}</td>`).join("") + "</tr>").join("");
-  return `<div class="rt-tw" contenteditable="false"><table class="rt-tbl"><thead>${head}</thead><tbody>${body}</tbody></table></div><p><br></p>`;
+  const body = rows.map((r, ri) => `<tr><th class="rt-row" contenteditable="false">${ri + 1}</th>${Array.from({ length: n }, (_, i) => `<td class="${ri ? "" : "rt-h"}" contenteditable="true">${esc(r[i] || "")}</td>`).join("")}</tr>`).join("");
+  return `<div class="rt-tw" contenteditable="false"><table class="rt-tbl"><tbody>${body}</tbody></table></div><p><br></p>`;
 }
 function toHtml(body) {
   const L = String(body || "").replace(/\r/g, "").split("\n"), out = [];
@@ -292,6 +291,8 @@ function ensureJournalCss() {
   .rt-tbl{border-collapse:collapse;min-width:100%;font-size:16px}
   .rt-tbl th,.rt-tbl td{border:1px solid #e7c4d6;padding:8px 10px;min-width:90px;vertical-align:top}
   .rt-tbl td{background:#fff;outline:none}
+  .rt-tbl th.rt-row{background:#fdeaf3;color:#8a4a67;font-size:13px;font-weight:700;text-align:center;width:34px;min-width:34px;border:1px solid #e7c4d6;user-select:none}
+  .rt-prev{font-size:13px;opacity:.8;line-height:1.4}
   .rt-tbl td:focus{background:#fff1f7;box-shadow:inset 0 0 0 2px #e2558f}
   .rt-tbl th{background:#fdeaf3;color:#8a4a67;font-size:13px;font-weight:700;text-align:center;user-select:none}
   .rt-tbl th.rt-row,.rt-tbl th.rt-corner{width:34px;min-width:34px}
@@ -696,13 +697,18 @@ function artForm(a) {
       <div class="chips rt-bar">
         <button type="button" class="chip" data-f="bold"><b>Bold</b></button><button type="button" class="chip" data-f="italic"><i>Italic</i></button><button type="button" class="chip" data-f="h2">Title</button><button type="button" class="chip" data-f="h3">Subheading</button><button type="button" class="chip" data-img>+ Photo</button>
         <div class="rt-dd"><button type="button" class="chip" data-dd>Table &#9662;</button>
-          <div class="rt-menu" hidden>
-            <div class="rt-mrow">
-              <label>Size<select data-tsz><option value="2x2">2 × 2</option><option value="3x3" selected>3 × 3</option><option value="4x3">4 × 3</option><option value="3x5">3 × 5</option><option value="4x5">4 × 5</option><option value="5x5">5 × 5</option></select></label>
-              <label>Header<select data-thd><option value="num">1, 2, 3</option><option value="abc">A, B, C</option><option value="none">Empty</option></select></label>
-            </div>
-            <button type="button" class="chip" data-tb="new">Insert table</button>
+        <div class="rt-menu" hidden>
+            <label>Header<select data-thd><option value="num">1, 2, 3</option><option value="abc">A, B, C</option><option value="none">Empty</option></select></label>
             <div class="rt-msep">Current table</div>
+            <div class="rt-mgrid">
+              <button type="button" class="chip" data-tb="row+">+ Row</button><button type="button" class="chip" data-tb="col+">+ Column</button>
+              <button type="button" class="chip" data-tb="row-">- Row</button><button type="button" class="chip" data-tb="col-">- Column</button>
+              <button type="button" class="chip" data-tb="del" style="grid-column:1/-1">Delete table</button>
+            </div>
+            <div class="rt-msep">New table</div>
+            <div class="rt-prev" data-prev></div>
+            <button type="button" class="chip" data-tb="new">Insert table</button>
+          </div>
             <div class="rt-mgrid">
               <button type="button" class="chip" data-tb="row+">+ Row</button><button type="button" class="chip" data-tb="col+">+ Column</button>
               <button type="button" class="chip" data-tb="row-">- Row</button><button type="button" class="chip" data-tb="col-">- Column</button>
@@ -798,15 +804,39 @@ function artForm(a) {
     ddBtn.onmousedown = e => e.preventDefault();
     ddBtn.onclick = () => { menu.hidden = !menu.hidden; };
     d.addEventListener("mousedown", e => { if (!menu.hidden && !e.target.closest(".rt-dd")) menu.hidden = true; });
+        const TR = 3, TC = 3;
+    const prev = () => { const m = $("[data-thd]", d).value; $("[data-prev]", d).textContent = `Preview: ${TR} rows × ${TC} columns` + (m === "none" ? "" : ` (header ${Array.from({ length: TC }, (_, i) => lab(m, i)).join(" | ")})`); };
+    prev(); $("[data-thd]", d).onchange = prev;
+    const relabel = tb => { [...tb.rows].forEach((r, i) => { const h = r.cells[0]; if (h && h.classList.contains("rt-row")) h.textContent = i + 1; }); };
     const insertTable = () => {
-      const [c, r] = $("[data-tsz]", d).value.split("x").map(Number), mode = $("[data-thd]", d).value;
-      const rows = [Array.from({ length: c }, (_, i) => lab(mode, i))];
-      for (let k = 1; k < r; k++) rows.push(Array(c).fill(""));
+      const mode = $("[data-thd]", d).value;
+      const rows = [Array.from({ length: TC }, (_, i) => lab(mode, i))];
+      for (let k = 1; k < TR; k++) rows.push(Array(TC).fill(""));
       const blk = topBlock(), tmp = document.createElement("div");
       tmp.innerHTML = tableHtml(rows);
       const nodes = [...tmp.childNodes];
       if (blk) { let ref = blk; nodes.forEach(n => { ref.after(n); ref = n; }); } else nodes.forEach(n => ed.append(n));
-      const t = nodes[0].querySelectorAll("td"); focusCell(t[c] || t[0]); queue();
+      const t = nodes[0].querySelectorAll("td"); focusCell(t[TC] || t[0]); queue();
+    };
+    const tableOp = (op, cell) => {
+      const tb = cell.closest("table"), tr = cell.parentNode, idx = cell.cellIndex, isHead = tr === tb.rows[0];
+      if (op === "row+") {
+        const nr = document.createElement("tr"), th = document.createElement("th");
+        th.className = "rt-row"; th.contentEditable = "false"; nr.append(th);
+        for (let i = 1; i < tr.cells.length; i++) nr.append(mkCell(false));
+        tr.after(nr); focusCell(nr.cells[idx]);
+      } else if (op === "row-") {
+        if (isHead) return toast("The header row can't be removed. Use Delete table instead.", true);
+        const nxt = tr.nextElementSibling || tr.previousElementSibling; tr.remove(); focusCell(nxt.cells[idx]);
+      } else if (op === "col+") {
+        [...tb.rows].forEach((r, ri) => r.cells[idx].after(mkCell(ri === 0)));
+        focusCell(tr.cells[idx + 1]);
+      } else if (op === "col-") {
+        if (tr.cells.length < 3) return toast("A table needs at least one column.", true);
+        [...tb.rows].forEach(r => r.cells[idx].remove());
+        focusCell(tr.cells[Math.min(idx, tr.cells.length - 1)]);
+      }
+      relabel(tb); queue();
     };
     const tableOp = (op, cell) => {
       const tb = cell.closest("table"), tr = cell.parentNode, idx = cell.cellIndex, isHead = tr === tb.rows[0];
