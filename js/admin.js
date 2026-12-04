@@ -47,7 +47,7 @@ h1,h2,h3{color:#3b2340!important}
 .rt-bar{display:flex!important;flex-wrap:wrap;gap:8px;margin-bottom:10px!important;padding:6px 0;background:#fff7fc;position:sticky;top:0;z-index:5}
 .rt-bar .chip{margin:0!important;min-height:42px;padding:8px 18px!important}.rt-bar .on{outline:2px solid #e2558f}
 .rt-sp{flex:1}.rt-status{font-size:13px;opacity:.7;align-self:center}
-.rt-wrap{position:relative}
+.rt-wrap{position:relative;padding-right:46px}
 .rt{min-height:45vh;max-height:62vh;overflow-y:auto;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#222;font:inherit;font-size:18px;line-height:1.65;overflow-wrap:break-word}
 .rt,.rt p,.rt h2,.rt h3,.rt h4{white-space:pre-wrap}
 .rt,.rt p,.rt div{font-weight:400!important}.rt p,.rt div{margin:0 0 10px}
@@ -59,7 +59,10 @@ h1,h2,h3{color:#3b2340!important}
 .rt-tbl td{border:1px solid #e7c4d6;padding:8px 10px;min-width:90px;vertical-align:top}
 .rt-tbl td{background:#fff;outline:none}.rt-tbl td.rt-h{background:#fdeaf3;color:#8a4a67;font-weight:700}
 .rt-tbl td:focus{background:#fff1f7;box-shadow:inset 0 0 0 2px #e2558f}
-.rt-tbl td.rt-num{background:#fff8fb;text-align:center;user-select:none}
+.rt-tbl td.rt-num{background:#fff8fb;user-select:none}.rt-tbl td.rt-no{width:1%;min-width:48px;text-align:center}
+.rt-tbl td.rt-h{-webkit-text-stroke:.6px currentColor;paint-order:stroke fill}
+.rt-menu label,.rt-menu select{font-family:inherit!important;text-transform:none!important;letter-spacing:0!important}
+.rt-menu label{font-size:14px!important}.rt-menu select{font-size:15px!important;font-weight:400!important}
 .rt-dd{position:relative}
 .rt-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:min(320px,86vw);background:#fff;border:1px solid #f1d4e4;border-radius:16px;box-shadow:0 12px 30px rgba(74,43,69,.18);padding:12px;display:grid;gap:10px}
 .rt-menu[hidden]{display:none}.rt-menu label{display:grid;gap:4px;font-size:13px;font-weight:700}
@@ -68,10 +71,10 @@ h1,h2,h3{color:#3b2340!important}
 .rt-prev{max-height:150px;overflow:auto;font-size:12px;text-align:center}.rt-prev .rt-tw{margin:0 0 4px}.rt-prev .rt-tbl{width:100%;font-size:12px}
 .rt-prev .rt-tbl td{min-width:28px;height:24px;padding:2px 4px}
 .rt-menu .chip{width:100%;justify-content:center;min-height:38px;padding:6px 10px!important}
-.rt-fs{position:absolute;top:8px;right:20px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid #e7b2ce;background:#fff;color:#4a2b45;display:grid;place-items:center;padding:0}
+.rt-fs{position:absolute;top:0;right:0;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid #e7b2ce;background:#fff;color:#4a2b45;display:grid;place-items:center;padding:0}
 .rt-fs,.rt-sheet .x{cursor:pointer;transition:transform .2s ease,background-color .2s ease,color .2s ease}
 .rt-fs:hover,.rt-fs:focus-visible{transform:scale(1.15);background:#fdeaf3;color:#e2558f}
-.rt-sheet .x:hover,.rt-sheet .x:focus-visible{transform:rotate(90deg) scale(1.15);color:#e2558f}
+.rt-sheet .x:hover,.rt-sheet .x:focus-visible{color:#e2558f}
 @media(prefers-reduced-motion:reduce){.rt-fs,.rt-sheet .x{transition:none}}
 .rt-sheet.full{overflow:hidden!important}
 .rt-sheet.full .sheet-in{position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;display:flex;flex-direction:column;overflow:hidden!important}
@@ -280,23 +283,30 @@ const splitCells = l => {
 const colName = i => { let s = "", n = i + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
 const jInline = s => esc(s).replace(/\[(\/?)([bi])\]/g, "<$1$2>")
   .replace(/(^|[^\w])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g, "$1<b>$2</b>").replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g, "$1<i>$2</i>");
-/* A first column headed "Nomor" or "Huruf" is numbered automatically. */
-const autoLabel = (head, i) => /^nomor$/i.test(head) ? String(i) : /^huruf$/i.test(head) ? colName(i - 1) : null;
-function numberRows(tb) {
-  const head = tb.rows[0].cells[0].textContent.trim();
-  [...tb.rows].slice(1).forEach((r, i) => {
-    const label = autoLabel(head, i + 1), c = r.cells[0];
+/* A first column headed "No." is filled automatically when its first cell is 1 or A. */
+const isNoHead = h => /^(no\.?|nomor|huruf)$/i.test(String(h || "").trim());
+const modeOf = (head, first) => !isNoHead(head) ? "" : String(first).trim() === "1" ? "num" : String(first).trim() === "A" ? "abc" : "";
+const autoLabel = (mode, i) => mode === "num" ? String(i) : mode === "abc" ? colName(i - 1) : null;
+function numberRows(tb, mode) {
+  const rows = [...tb.rows], forced = mode !== undefined;
+  if (!forced) mode = modeOf(rows[0].cells[0].textContent, rows[1] ? rows[1].cells[0].textContent : "");
+  rows.slice(1).forEach((r, i) => {
+    const label = autoLabel(mode, i + 1), c = r.cells[0];
     c.contentEditable = String(label === null);
     c.classList.toggle("rt-num", label !== null);
+    c.classList.toggle("rt-no", isNoHead(rows[0].cells[0].textContent));
     if (label !== null) c.textContent = label;
+    else if (forced) c.textContent = "";
   });
 }
 function tableHtml(rows) {
   rows = rows.length ? rows : [[""]];
-  const n = Math.max(1, ...rows.map(r => r.length)), head = String(rows[0][0] || "").trim();
+  const n = Math.max(1, ...rows.map(r => r.length)), head = rows[0][0];
+  const mode = modeOf(head, rows[1] ? rows[1][0] || "" : "");
   const cell = (r, ri, i) => {
-    const label = ri && !i ? autoLabel(head, ri) : null;
-    return `<td class="${ri ? (label === null ? "" : "rt-num") : "rt-h"}" contenteditable="${label === null}">${esc(label ?? r[i] ?? "")}</td>`;
+    const label = ri && !i ? autoLabel(mode, ri) : null;
+    const cls = [ri ? "" : "rt-h", label === null ? "" : "rt-num", !i && isNoHead(head) ? "rt-no" : ""].join(" ").trim();
+    return `<td class="${cls}" contenteditable="${label === null}">${esc(label ?? r[i] ?? "")}</td>`;
   };
   const body = rows.map((r, ri) => `<tr>${Array.from({ length: n }, (_, i) => cell(r, ri, i)).join("")}</tr>`).join("");
   return `<div class="rt-tw" contenteditable="false"><table class="rt-tbl"><tbody>${body}</tbody></table></div><p><br></p>`;
@@ -369,7 +379,7 @@ function artForm(a) {
         ${chip('data-f="bold"', "<b>Bold</b>")}${chip('data-f="italic"', "<i>Italic</i>")}${chip('data-f="h2"', "Title")}${chip('data-f="h3"', "Subheading")}${chip("data-img", "+ Photo")}
         <div class="rt-dd">${chip("data-dd", "Table &#9662;")}
           <div class="rt-menu" hidden>
-            <label>Nomor<select data-thd><option value="num">1, 2, 3</option><option value="abc">A, B, C</option><option value="none">Tanpa nomor</option></select></label>
+            <label>No.<select data-thd><option value="num">1, 2, 3</option><option value="abc">A, B, C</option><option value="">Blank</option></select></label>
             <div class="rt-msep">Current table</div>
             <div class="rt-prev" data-prev></div>
             <div class="rt-mgrid">${chip('data-size="1,0"', "+ Row")}${chip('data-size="0,1"', "+ Column")}${chip('data-size="-1,0"', "- Row")}${chip('data-size="0,-1"', "- Column")}</div>
@@ -467,13 +477,18 @@ function artForm(a) {
     const menu = $(".rt-menu", d), ddBtn = $("[data-dd]", d), thd = $("[data-thd]", d);
     const size = { rows: 3, cols: 3 };
     const newRows = () => Array.from({ length: size.rows }, (_, r) => Array.from({ length: size.cols }, (_, c) =>
-      r || c || thd.value === "none" ? "" : thd.value === "num" ? "Nomor" : "Huruf"));
+      c ? "" : r === 0 ? "No." : r === 1 ? autoLabel(thd.value, 1) || "" : ""));
     const preview = () => {
       $("[data-prev]", d).innerHTML = tableHtml(newRows()).replace(/ contenteditable="\w+"/g, "").replace("<p><br></p>", "")
         + `<small>${size.rows} rows × ${size.cols} columns</small>`;
     };
     const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-    preview(); thd.onchange = preview;
+    preview();
+    thd.onchange = () => {
+      preview();
+      const c = cellOf(), tb = c && c.closest("table");
+      if (tb && isNoHead(tb.rows[0].cells[0].textContent)) { numberRows(tb, thd.value); queue(); }
+    };
     noFocus(ddBtn); ddBtn.onclick = () => { menu.hidden = !menu.hidden; };
     d.addEventListener("mousedown", e => { if (!menu.hidden && !e.target.closest(".rt-dd")) menu.hidden = true; });
     d.querySelectorAll("[data-size]").forEach(b => {
@@ -518,7 +533,6 @@ function artForm(a) {
       if (ri === tb.rows.length - 1) addRow(tb);
       focusCell(editable(tb.rows[ri + 1].cells[c.cellIndex]));
     });
-    ed.addEventListener("input", () => { const c = cellOf(); if (c && !c.parentNode.rowIndex && !c.cellIndex) numberRows(c.closest("table")); });
 
     /* bold / italic / headings */
     const block = () => {
