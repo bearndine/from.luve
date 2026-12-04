@@ -89,6 +89,7 @@ function waFormat(body){
  }
  return out.join('');
 }
+function journal(){
  if(!document.getElementById('journalCss')){const s=document.createElement('style');s.id='journalCss';s.textContent=`
 .journal-list{display:grid;gap:22px;max-width:980px;margin:0 auto}
 .journal-row{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:28px;align-items:center;padding:16px;background:#fff;border-radius:var(--radius,24px);text-decoration:none;color:inherit;box-shadow:0 6px 20px rgba(0,0,0,.06);transition:transform .2s,box-shadow .2s}
@@ -117,6 +118,15 @@ function waFormat(body){
 .journal-body .jr-table td+td,.journal-body .jr-table th+th{border-left:1px solid rgba(0,0,0,.06)}
 .journal-body .jr-table tr:last-child td{border-bottom:0}
 @media(max-width:700px){.journal-row{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px;align-items:start}.journal-row h3{font-size:1.4rem;margin-bottom:8px}.journal-row p{font-size:1rem}.journal-row>div:last-child{padding:0 6px 8px}.journal-row>div:first-child:empty{display:none}.journal-body{font-size:1.03rem;line-height:1.8}}`;document.head.append(s);}
+ const list=Array.isArray(window.JOURNAL)?window.JOURNAL:[];
+ const parts=location.pathname.split('/').filter(Boolean);
+ const qs=new URLSearchParams(location.search);
+ const key=(parts[0]==='journal'&&parts[1])?decodeURIComponent(parts[1]):(qs.get('slug')||qs.get('id'));
+ const a=key?list.find(x=>x.slug===key||String(x.id)===key):null;
+ if(a&&location.search){history.replaceState(null,'','/journal/'+encodeURIComponent(a.slug||a.id));}
+ if(a){return `<main><section class="section cream"><div class="wrap journal-detail"><p class="breadcrumbs"><a href="/journal">Journal</a> / ${esc(a.title)}</p><h1>${esc(a.title)}</h1>${a.subtitle?`<p class="journal-sub">${esc(a.subtitle)}</p>`:''}${a.image?`<img src="${esc(a.image)}" alt="${esc(a.title)}">`:''}<div class="journal-body">${waFormat(a.body)}</div><p style="margin-top:24px"><a class="button" href="/journal">← All entries</a></p></div></section></main>`;}
+ return `<main>${mast(t('journal_kicker','LITTLE STORIES'),t('journal_title','Journal'),t('journal_description','Read our latest stories and tips.'))}<section class="section cream"><div class="wrap journal-list">${list.length?list.map(x=>`<a class="journal-row" href="/journal/${encodeURIComponent(x.slug||x.id)}">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:'<div></div>'}<div><h3>${esc(x.title)}</h3><p>${esc(x.subtitle||'')}</p></div></a>`).join(''):'<div class="card-panel">No journals yet. Check back soon ♡</div>'}</div></section></main>`;
+}
 function contact(){return `<main>${mast(t('contact_kicker','SAY HELLO'),t('contact_title',"Let's keep in touch."),t('contact_description','Questions or ideas? Find us on social media.'))}<section class="section cream"><div class="wrap contact-grid"><article class="card-panel"><span class="eyebrow">SOCIALS</span><h3>${esc(t('contact_social_title','Come say hi ♡'))}</h3><p>${esc(t('contact_social_desc','Follow our little world for new collections and updates.'))}</p>${socials().map(s=>url(s.href)?`<p><a class="tiny-link" target="_blank" rel="noopener noreferrer" href="${esc(url(s.href))}">${esc(s.label)} ↗</a></p>`:`<p>${esc(s.label)}: link coming soon</p>`).join('')}</article><article class="card-panel"><span class="eyebrow">CONTACT</span><h3>${esc(t('contact_message_title','A little message'))}</h3><p>${esc(t('contact_message_desc','Have a question about a product? Chat directly with From.Luve.'))}</p><a class="button" target="_blank" rel="noopener noreferrer" href="${esc(url('https://wa.me/'+String(settings('wa',C.wa||'')).replace(/\D/g,'')+'?text='+encodeURIComponent('Halo From.Luve! Aku mau tanya tentang produk ♡')))}">Chat on WhatsApp ↗</a></article></div></section></main>`}
 function notify(t){const el=$('#toast');if(!el)return;el.textContent=t;el.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove('show'),2500)}
 function updateBag(){const n=count();if($('#bagCounter'))$('#bagCounter').textContent=n;if($('#mobileCartCount'))$('#mobileCartCount').textContent=n}
