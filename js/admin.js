@@ -56,18 +56,23 @@ h1,h2,h3{color:#3b2340!important}
 .rt img{display:block;max-width:100%;max-height:360px;height:auto;margin:12px auto;border-radius:12px;cursor:pointer}
 .rt-tw{margin:14px 0;overflow-x:auto;white-space:normal}
 .rt-tbl{border-collapse:collapse;min-width:100%;font-size:16px}
-.rt-tbl th,.rt-tbl td{border:1px solid #e7c4d6;padding:8px 10px;min-width:90px;vertical-align:top}
+.rt-tbl td{border:1px solid #e7c4d6;padding:8px 10px;min-width:90px;vertical-align:top}
 .rt-tbl td{background:#fff;outline:none}.rt-tbl td.rt-h{background:#fdeaf3;color:#8a4a67;font-weight:700}
 .rt-tbl td:focus{background:#fff1f7;box-shadow:inset 0 0 0 2px #e2558f}
-.rt-tbl th.rt-row{background:#fdeaf3;color:#8a4a67;font-size:13px;font-weight:700;text-align:center;width:34px;min-width:34px;user-select:none}
+.rt-tbl td.rt-num{background:#fff8fb;text-align:center;user-select:none}
 .rt-dd{position:relative}
 .rt-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:min(320px,86vw);background:#fff;border:1px solid #f1d4e4;border-radius:16px;box-shadow:0 12px 30px rgba(74,43,69,.18);padding:12px;display:grid;gap:10px}
 .rt-menu[hidden]{display:none}.rt-menu label{display:grid;gap:4px;font-size:13px;font-weight:700}
 .rt-mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rt-msep{font-size:12px;font-weight:800;opacity:.6;text-transform:uppercase;letter-spacing:.08em}
-.rt-prev{font-size:13px;opacity:.8;line-height:1.4}
+.rt-prev{max-height:150px;overflow:auto;font-size:12px;text-align:center}.rt-prev .rt-tw{margin:0 0 4px}.rt-prev .rt-tbl{width:100%;font-size:12px}
+.rt-prev .rt-tbl td{min-width:28px;height:24px;padding:2px 4px}
 .rt-menu .chip{width:100%;justify-content:center;min-height:38px;padding:6px 10px!important}
 .rt-fs{position:absolute;top:8px;right:20px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid #e7b2ce;background:#fff;color:#4a2b45;display:grid;place-items:center;padding:0}
+.rt-fs,.rt-sheet .x{cursor:pointer;transition:transform .2s ease,background-color .2s ease,color .2s ease}
+.rt-fs:hover,.rt-fs:focus-visible{transform:scale(1.15);background:#fdeaf3;color:#e2558f}
+.rt-sheet .x:hover,.rt-sheet .x:focus-visible{transform:rotate(90deg) scale(1.15);color:#e2558f}
+@media(prefers-reduced-motion:reduce){.rt-fs,.rt-sheet .x{transition:none}}
 .rt-sheet.full{overflow:hidden!important}
 .rt-sheet.full .sheet-in{position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;display:flex;flex-direction:column;overflow:hidden!important}
 .rt-sheet.full .sheet-in>form{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -275,10 +280,25 @@ const splitCells = l => {
 const colName = i => { let s = "", n = i + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
 const jInline = s => esc(s).replace(/\[(\/?)([bi])\]/g, "<$1$2>")
   .replace(/(^|[^\w])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g, "$1<b>$2</b>").replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g, "$1<i>$2</i>");
+/* A first column headed "Nomor" or "Huruf" is numbered automatically. */
+const autoLabel = (head, i) => /^nomor$/i.test(head) ? String(i) : /^huruf$/i.test(head) ? colName(i - 1) : null;
+function numberRows(tb) {
+  const head = tb.rows[0].cells[0].textContent.trim();
+  [...tb.rows].slice(1).forEach((r, i) => {
+    const label = autoLabel(head, i + 1), c = r.cells[0];
+    c.contentEditable = String(label === null);
+    c.classList.toggle("rt-num", label !== null);
+    if (label !== null) c.textContent = label;
+  });
+}
 function tableHtml(rows) {
   rows = rows.length ? rows : [[""]];
-  const n = Math.max(1, ...rows.map(r => r.length));
-  const body = rows.map((r, ri) => `<tr><th class="rt-row" contenteditable="false">${ri + 1}</th>${Array.from({ length: n }, (_, i) => `<td class="${ri ? "" : "rt-h"}" contenteditable="true">${esc(r[i] || "")}</td>`).join("")}</tr>`).join("");
+  const n = Math.max(1, ...rows.map(r => r.length)), head = String(rows[0][0] || "").trim();
+  const cell = (r, ri, i) => {
+    const label = ri && !i ? autoLabel(head, ri) : null;
+    return `<td class="${ri ? (label === null ? "" : "rt-num") : "rt-h"}" contenteditable="${label === null}">${esc(label ?? r[i] ?? "")}</td>`;
+  };
+  const body = rows.map((r, ri) => `<tr>${Array.from({ length: n }, (_, i) => cell(r, ri, i)).join("")}</tr>`).join("");
   return `<div class="rt-tw" contenteditable="false"><table class="rt-tbl"><tbody>${body}</tbody></table></div><p><br></p>`;
 }
 function toHtml(body) {
@@ -340,7 +360,7 @@ function artForm(a) {
   const svgI = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
   const ICON_FULL = svgI("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"), ICON_EXIT = svgI("M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5");
   const chip = (attr, label) => `<button type="button" class="chip" ${attr}>${label}</button>`;
-  sheet(a ? "Edit entry" : "New entry", `
+  sheet(a ? "Edit entry" : "New Journal", `
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subheading</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
@@ -349,19 +369,19 @@ function artForm(a) {
         ${chip('data-f="bold"', "<b>Bold</b>")}${chip('data-f="italic"', "<i>Italic</i>")}${chip('data-f="h2"', "Title")}${chip('data-f="h3"', "Subheading")}${chip("data-img", "+ Photo")}
         <div class="rt-dd">${chip("data-dd", "Table &#9662;")}
           <div class="rt-menu" hidden>
-            <label>Header<select data-thd><option value="num">1, 2, 3</option><option value="abc">A, B, C</option><option value="none">Empty</option></select></label>
+            <label>Nomor<select data-thd><option value="num">1, 2, 3</option><option value="abc">A, B, C</option><option value="none">Tanpa nomor</option></select></label>
             <div class="rt-msep">Current table</div>
-            <div class="rt-mgrid">${chip('data-tb="row+"', "+ Row")}${chip('data-tb="col+"', "+ Column")}${chip('data-tb="row-"', "- Row")}${chip('data-tb="col-"', "- Column")}${chip('data-tb="del" style="grid-column:1/-1"', "Delete table")}</div>
-            <div class="rt-msep">New table</div>
             <div class="rt-prev" data-prev></div>
-            ${chip('data-tb="new"', "Insert table")}
+            <div class="rt-mgrid">${chip('data-size="1,0"', "+ Row")}${chip('data-size="0,1"', "+ Column")}${chip('data-size="-1,0"', "- Row")}${chip('data-size="0,-1"', "- Column")}</div>
+            ${chip("data-insert", "Insert table")}
+            ${chip("data-del", "Delete table")}
           </div>
         </div>
         <span class="rt-sp"></span><span class="rt-status" aria-live="polite"></span>
         <input type="file" class="rt-file" accept="image/*" hidden></div>
       <div class="rt-wrap"><button type="button" class="rt-fs" data-full title="Fullscreen" aria-label="Fullscreen">${ICON_FULL}</button>
       <div class="rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal text">${toHtml(a && a.body)}</div></div>
-      <small>Enter adds a blank line. To add a photo or table, tap a line first. In a table: Tab moves to the next cell, Enter moves down, and the first row is the header. Tap a photo to remove it.</small></div>
+      <small>Enter adds a blank line. To add a photo or table, tap a line first. In a table: numbers fill in automatically, Tab moves to the next cell, Enter moves down, and the first row is the header. Tap a photo to remove it.</small></div>
     <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
   async d => {
     if ($("#ph", d).querySelector(".busy") || $("[data-img]", d).disabled) throw new Error("Wait for the photo to finish uploading.");
@@ -443,69 +463,62 @@ function artForm(a) {
     };
     ed.onclick = async e => { const im = e.target.closest("img"); if (im && await confirmBox("Remove this photo from the text?", "Remove")) { im.remove(); queue(); } };
 
-    /* tables: first row = header, left column = row numbers (not saved) */
-    const TR = 3, TC = 3;
+    /* tables: first row = header; the menu buttons change the preview, Insert creates it */
     const menu = $(".rt-menu", d), ddBtn = $("[data-dd]", d), thd = $("[data-thd]", d);
-    const lab = (m, i) => m === "num" ? String(i + 1) : m === "abc" ? colName(i) : "";
-    const mkCell = h => { const c = document.createElement("td"); c.contentEditable = "true"; if (h) c.className = "rt-h"; return c; };
-    const relabel = tb => [...tb.rows].forEach((r, i) => { r.cells[0].textContent = i + 1; });
-    const prev = () => { const m = thd.value; $("[data-prev]", d).textContent = `Preview: ${TR} rows × ${TC} columns` + (m === "none" ? "" : ` (header ${Array.from({ length: TC }, (_, i) => lab(m, i)).join(" | ")})`); };
-    prev(); thd.onchange = prev;
+    const size = { rows: 3, cols: 3 };
+    const newRows = () => Array.from({ length: size.rows }, (_, r) => Array.from({ length: size.cols }, (_, c) =>
+      r || c || thd.value === "none" ? "" : thd.value === "num" ? "Nomor" : "Huruf"));
+    const preview = () => {
+      $("[data-prev]", d).innerHTML = tableHtml(newRows()).replace(/ contenteditable="\w+"/g, "").replace("<p><br></p>", "")
+        + `<small>${size.rows} rows × ${size.cols} columns</small>`;
+    };
+    const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+    preview(); thd.onchange = preview;
     noFocus(ddBtn); ddBtn.onclick = () => { menu.hidden = !menu.hidden; };
     d.addEventListener("mousedown", e => { if (!menu.hidden && !e.target.closest(".rt-dd")) menu.hidden = true; });
-    const insertTable = () => {
-      const rows = [Array.from({ length: TC }, (_, i) => lab(thd.value, i))];
-      for (let k = 1; k < TR; k++) rows.push(Array(TC).fill(""));
-      const blk = topBlock(), tmp = document.createElement("div");
-      tmp.innerHTML = tableHtml(rows);
-      const nodes = [...tmp.childNodes];
-      if (blk) { let ref = blk; nodes.forEach(n => { ref.after(n); ref = n; }); } else nodes.forEach(n => ed.append(n));
-      const t = nodes[0].querySelectorAll("td"); focusCell(t[TC] || t[0]); queue();
-    };
-    const tableOp = (op, cell) => {
-      const tb = cell.closest("table"), tr = cell.parentNode, idx = cell.cellIndex;
-      if (op === "row+") {
-        const nr = document.createElement("tr"), th = document.createElement("th");
-        th.className = "rt-row"; th.contentEditable = "false"; nr.append(th);
-        for (let i = 1; i < tr.cells.length; i++) nr.append(mkCell(false));
-        tr.after(nr); focusCell(nr.cells[idx]);
-      } else if (op === "row-") {
-        if (tr === tb.rows[0]) return toast("The header row can't be removed. Use Delete table instead.", true);
-        const nxt = tr.nextElementSibling || tr.previousElementSibling; tr.remove(); focusCell(nxt.cells[idx]);
-      } else if (op === "col+") {
-        [...tb.rows].forEach((r, ri) => r.cells[idx].after(mkCell(ri === 0)));
-        focusCell(tr.cells[idx + 1]);
-      } else if (op === "col-") {
-        if (tr.cells.length < 3) return toast("A table needs at least one column.", true);
-        [...tb.rows].forEach(r => r.cells[idx].remove());
-        focusCell(tr.cells[Math.min(idx, tr.cells.length - 1)]);
-      }
-      relabel(tb); queue();
-    };
-    d.querySelectorAll("[data-tb]").forEach(b => {
+    d.querySelectorAll("[data-size]").forEach(b => {
       noFocus(b);
       b.onclick = () => {
-        const op = b.dataset.tb;
-        if (op === "new") { menu.hidden = true; return insertTable(); }
-        const c = cellOf(); if (!c) return toast("Tap a table cell first.", true);
-        menu.hidden = true;
-        if (op === "del") { confirmBox("Delete this table?", "Delete").then(y => { if (y) { c.closest(".rt-tw").remove(); queue(); } }); return; }
-        tableOp(op, c);
+        const [r, c] = b.dataset.size.split(",").map(Number);
+        size.rows = clamp(size.rows + r, 2, 20); size.cols = clamp(size.cols + c, 1, 8); preview();
       };
     });
+    const insertBtn = $("[data-insert]", d), delBtn = $("[data-del]", d);
+    noFocus(insertBtn); noFocus(delBtn);
+    insertBtn.onclick = () => {
+      menu.hidden = true;
+      let blk = topBlock();
+      const tmp = document.createElement("div"); tmp.innerHTML = tableHtml(newRows());
+      const nodes = [...tmp.childNodes];
+      if (blk) nodes.forEach(n => { blk.after(n); blk = n; }); else ed.append(...nodes);
+      focusCell(nodes[0].querySelector('tr + tr td[contenteditable="true"]') || nodes[0].querySelector('td')); queue();
+    };
+    delBtn.onclick = async () => {
+      const c = cellOf(); if (!c) return toast("Tap a table cell first.", true);
+      menu.hidden = true;
+      if (await confirmBox("Delete this table?", "Delete")) { c.closest(".rt-tw").remove(); queue(); }
+    };
+    const addRow = tb => {
+      const row = tb.insertRow();
+      for (let i = 0; i < tb.rows[0].cells.length; i++) row.insertCell().contentEditable = "true";
+      numberRows(tb); queue();
+    };
+    const editable = c => c.isContentEditable ? c : c.nextElementSibling || c;
     ed.addEventListener("keydown", e => {
       const c = cellOf(); if (!c || (e.key !== "Enter" && e.key !== "Tab") || (e.key === "Enter" && e.shiftKey)) return;
       e.preventDefault();
-      const tb = c.closest("table"); let all = [...tb.querySelectorAll("td")]; const i = all.indexOf(c);
+      const tb = c.closest("table"), cells = () => [...tb.querySelectorAll('td[contenteditable="true"]')];
+      const i = cells().indexOf(c);
       if (e.key === "Tab") {
-        if (e.shiftKey) return focusCell(all[i - 1] || c);
-        if (!all[i + 1]) { tableOp("row+", c); all = [...tb.querySelectorAll("td")]; }
-        return focusCell(all[i + 1] || c);
+        if (e.shiftKey) return focusCell(cells()[i - 1] || c);
+        if (!cells()[i + 1]) addRow(tb);
+        return focusCell(cells()[i + 1] || c);
       }
-      const ri = [...tb.rows].indexOf(c.parentNode);
-      if (ri === tb.rows.length - 1) tableOp("row+", c);
-      focusCell(tb.rows[ri + 1].cells[c.cellIndex]);
+      const ri = c.parentNode.rowIndex;
+      if (ri === tb.rows.length - 1) addRow(tb);
+      focusCell(editable(tb.rows[ri + 1].cells[c.cellIndex]));
     });
+    ed.addEventListener("input", () => { const c = cellOf(); if (c && !c.parentNode.rowIndex && !c.cellIndex) numberRows(c.closest("table")); });
 
     /* bold / italic / headings */
     const block = () => {
