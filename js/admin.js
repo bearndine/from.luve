@@ -205,7 +205,7 @@ function faqForm(q) {
   });
 }
 
-/* -------/* ---------- Journal text: "## Title", "### Subheading", "#### Sub-subheading", [b]bold[/b], [i]italic[/i], [br] = blank line, [table]...[/table] (rows, cells split by |) ---------- */
+/* ---------- Journal text: "## Title", "### Subheading", "#### Sub-subheading", [b]bold[/b], [i]italic[/i], [br] = blank line, [table]...[/table] (rows, cells split by |) ---------- */
 const splitCells = l => {
   const out = []; let c = "";
   for (let k = 0; k < l.length; k++) {
@@ -276,7 +276,6 @@ function toText(root) {
   while (lines.length && lines[lines.length - 1] === "[br]") lines.pop();
   while (lines.length && lines[0] === "[br]") lines.shift();
   return lines.join("\n");
-}
 }
 
 /* ---------- Journal ---------- */
