@@ -501,7 +501,7 @@ function artForm(a) {
 
     /* tables: first row = header; +/- edit the selected table, or the new-table preview when none is selected */
     const menu = $(".rt-menu", d), ddBtn = $("[data-dd]", d), thd = $("[data-thd]", d);
-    const size = { rows: 3, cols: 3 };
+    const size = { rows: 4, cols: 4 }; /* header + 3 rows, "No." + 3 columns */
     const newRows = () => Array.from({ length: size.rows }, (_, r) => Array.from({ length: size.cols }, (_, c) =>
       c ? "" : r === 0 ? "No." : r === 1 ? autoLabel(thd.value, 1) || "" : ""));
     const selTable = () => { const c = cellOf(); return c && c.closest("table"); };
@@ -509,7 +509,7 @@ function artForm(a) {
       const tb = selTable(), rows = tb ? [...tb.rows].map(r => [...r.cells].map(c => c.textContent)) : newRows();
       $("[data-mode]", d).textContent = tb ? "Selected table" : "New table";
       $("[data-prev]", d).innerHTML = tableHtml(rows).replace(/ contenteditable="\w+"/g, "").replace("<p><br></p>", "")
-        + `<small>${rows.length} rows × ${rows[0].length} columns</small>`;
+        + `<small>${rows.length - 1} rows × ${rows[0].length - (isNoHead(rows[0][0]) ? 1 : 0)} columns</small>`;
     };
     const resize = (cell, r, c) => {
       const tb = cell.closest("table"), tr = cell.parentNode, ri = tr.rowIndex, ci = cell.cellIndex;
