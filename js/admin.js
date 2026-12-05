@@ -144,8 +144,8 @@ const shrink = f => new Promise((res, rej) => {
 
 /* ---------- shared list row ---------- */
 const arrows = (i, n) => `<span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < n - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span>`;
-const simpleRow = (id, info, i, n, extra = "") => `<article class="row ${extra}" data-id="${esc(id)}" style="grid-template-columns:1fr"><div class="info" data-a="edit">${info}</div>
-  <div class="ctl"><button data-a="edit">Edit</button>${arrows(i, n)}<button class="del" data-a="del">Delete</button></div></article>`;
+const simpleRow = (id, info, i, n, extra = "", tool = "") => `<article class="row ${extra}" data-id="${esc(id)}" style="grid-template-columns:1fr"><div class="info" data-a="edit">${info}</div>
+  <div class="ctl"><button data-a="edit">Edit</button>${tool}${arrows(i, n)}<button class="del" data-a="del">Delete</button></div></article>`;
 const listView = (title, rows, empty) => `<div class="vh"><h1>${title}</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${rows || `<p class="empty">${empty}</p>`}</div>`;
 
 /* ---------- shell ---------- */
@@ -471,7 +471,26 @@ async function readDocx(file, onStep) {
 }
 
 /* ---------- Journal ---------- */
-const artView = () => listView("Journal", S.arts.map((r, i) => simpleRow(r.id, `<b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}`, i, S.arts.length, r.visible ? "" : "dim")).join(""), "No entries yet. Tap + Add.");
+/* quick show / hide from the list; same "visible" value as the checkbox in Edit */
+const eyeBtn = on => {
+  const label = on ? "Visible on the website. Tap to hide." : "Hidden. Tap to show on the website.";
+  const shape = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (on ? "" : '<path d="M4 4l16 16"/>');
+  return `<button type="button" data-a="eye" aria-pressed="${!!on}" aria-label="${label}" title="${label}" style="display:inline-grid;place-items:center;width:44px;min-width:44px;padding:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg></button>`;
+};
+async function toggleArt(r, btn) {
+  const visible = !r.visible; btn.disabled = true;
+  try {
+    const { error } = await sb.from("journal").update({ visible }).eq("id", r.id);
+    if (error) throw error;
+    /* keep an unsaved draft of this entry in step, so restoring it does not undo the change */
+    try {
+      const key = "fromluve:journal-draft:" + r.id, draft = JSON.parse(localStorage.getItem(key));
+      if (draft) localStorage.setItem(key, JSON.stringify({ ...draft, d: JSON.stringify({ ...JSON.parse(draft.d), v: visible }) }));
+    } catch (x) {}
+    await refresh(); toast(visible ? "Now visible on the website" : "Hidden from the website");
+  } catch (x) { btn.disabled = false; throw x; }
+}
+const artView = () => listView("Journal", S.arts.map((r, i) => simpleRow(r.id, `<b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}`, i, S.arts.length, r.visible ? "" : "dim", eyeBtn(r.visible))).join(""), "No entries yet. Tap + Add.");
 function artForm(a) {
   let img = (a && a.image) || ""; const old = img;
   const DKEY = "fromluve:journal-draft:" + (a ? a.id : "new");
@@ -824,6 +843,7 @@ app.onclick = async e => {
       const r = S.arts.find(x => String(x.id) === id);
       if (act === "new") return artForm();
       if (act === "edit") return artForm(r);
+      if (act === "eye") return await toggleArt(r, a);
       if (reorder) return move("journal", "id", S.arts, S.arts, r.id, ud);
       if (act === "del") await del("journal", "id", r.id, `Delete "${r.title}"? This cannot be undone.`, () => r.image && dropFiles([r.image]));
     } else if (S.tab === "faq") {
