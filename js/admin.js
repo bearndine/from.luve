@@ -43,6 +43,8 @@ h1,h2,h3{color:#3b2340!important}
 .row .ctl button,.tags i{font-size:14px!important}.empty,.panel p{font-size:16px!important}.sw{font-size:17px!important}
 .tabs{position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 /* journal editor */
+.rt-drop{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding:18px;border:2px dashed #e7a6c8;border-radius:16px;background:#fff8fb;text-align:center}
+.rt-drop.over{background:#fdeaf3;border-color:#e2558f}
 .rt-sheet .sheet-in{box-sizing:border-box;width:min(920px,100%)!important;max-width:920px!important}
 .rt-bar{display:flex!important;flex-wrap:wrap;gap:8px;margin-bottom:10px!important;padding:6px 0;background:#fff7fc;position:sticky;top:0;z-index:5}
 .rt-bar .chip{margin:0!important;min-height:42px;padding:8px 18px!important}.rt-bar .on{outline:2px solid #e2558f}
@@ -375,6 +377,99 @@ function cleanSource(name, link) {
   return { name, link };
 }
 
+/* ---------- Word (.docx) import ---------- */
+const MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.12.0/mammoth.browser.min.js";
+let mammothJob = null;
+const loadMammoth = () => window.mammoth ? Promise.resolve(window.mammoth) : (mammothJob = mammothJob || new Promise((res, rej) => {
+  const el = Object.assign(document.createElement("script"), { src: MAMMOTH });
+  el.onload = () => res(window.mammoth);
+  el.onerror = () => { el.remove(); mammothJob = null; rej(new Error("Could not load the Word reader. Check your connection and try again.")); };
+  document.head.append(el);
+}));
+/* Turns the converted Word HTML into { title, sub, body } using the journal text format, keeping the file's order. */
+function docxToJournal(html) {
+  const blocks = [...new DOMParser().parseFromString(html, "text/html").body.children];
+  const plain = n => n.textContent.replace(/\s+/g, " ").trim();
+  const isText = n => n && /^(P|H[1-6])$/.test(n.nodeName) && plain(n) && !n.querySelector("img");
+  const take = n => { blocks.splice(blocks.indexOf(n), 1); return plain(n); };
+  const firstFilled = () => blocks.find(n => plain(n) || n.querySelector("img"));
+  let title = "", sub = "";
+  const t = blocks.find(n => n.matches(".doc-title") && plain(n)) || firstFilled();
+  if (isText(t) && plain(t).length <= 160) title = take(t);
+  const s = blocks.find(n => n.matches(".doc-sub") && plain(n)) || (title ? firstFilled() : null);
+  if (isText(s) && (s.matches(".doc-sub") || (s.nodeName === "P" && plain(s).length <= 200))) sub = take(s);
+
+  const lines = [];
+  const inline = (node, head) => {
+    let cur = ""; const out = [];
+    const flush = () => { const x = cur.replace(/\[\/b\]\[b\]|\[\/i\]\[i\]/g, "").replace(/\s+$/, ""); if (x.trim()) out.push(x); cur = ""; };
+    const walk = (n, b, i) => {
+      if (n.nodeType === 3) {
+        let x = n.nodeValue.replace(/[\n\t ]/g, " ");
+        if (x.trim()) { if (i) x = `[i]${x}[/i]`; if (b && !head) x = `[b]${x}[/b]`; }
+        cur += x; return;
+      }
+      if (n.nodeName === "BR") return flush();
+      if (n.nodeName === "IMG") { flush(); out.push({ img: n.getAttribute("src") }); return; }
+      if (/^(UL|OL)$/.test(n.nodeName)) return;
+      n.childNodes.forEach(c => walk(c, b || /^(B|STRONG)$/.test(n.nodeName), i || /^(I|EM)$/.test(n.nodeName)));
+    };
+    node.childNodes.forEach(c => walk(c, false, false)); flush();
+    return out;
+  };
+  const add = (node, head = "", mark = "") => inline(node, head).forEach(x => {
+    if (typeof x !== "string") return lines.push(x);
+    lines.push(head + mark + x); mark = "";
+  });
+  const list = (el, depth) => [...el.children].forEach((li, i) => {
+    add(li, "", "   ".repeat(depth) + (el.nodeName === "OL" ? `${i + 1}. ` : "• "));
+    [...li.children].filter(c => /^(UL|OL)$/.test(c.nodeName)).forEach(c => list(c, depth + 1));
+  });
+  const table = tb => {
+    const photos = [];
+    lines.push("[table]");
+    [...tb.rows].forEach(tr => lines.push([...tr.cells].flatMap(td => {
+      td.querySelectorAll("img").forEach(im => photos.push({ img: im.getAttribute("src") }));
+      const parts = td.children.length ? [...td.children] : [td];
+      const text = parts.map(plain).filter(Boolean).join(" ").replace(/\|/g, "\\|");
+      return [text, ...Array(td.colSpan - 1).fill("")];
+    }).join(" | ")));
+    lines.push("[/table]", ...photos);
+  };
+  blocks.forEach(n => {
+    if (n.nodeName === "TABLE") return table(n);
+    if (/^(UL|OL)$/.test(n.nodeName)) return list(n, 0);
+    if (n.nodeName === "P" && !plain(n) && !n.querySelector("img")) return lines.push("[br]");
+    const h = n.nodeName.match(/^H([1-6])$/);
+    add(n, h ? "#".repeat(Math.min(4, Math.max(2, +h[1] + (+h[1] === 1 ? 1 : 0)))) + " " : "");
+  });
+  while (lines[0] === "[br]") lines.shift();
+  while (lines[lines.length - 1] === "[br]") lines.pop();
+  return { title, sub, lines };
+}
+async function readDocx(file, onStep) {
+  const m = await loadMammoth(), photos = [];
+  const { value } = await m.convertToHtml({ arrayBuffer: await file.arrayBuffer() }, {
+    ignoreEmptyParagraphs: false,
+    styleMap: ["p[style-name='Title'] => p.doc-title:fresh", "p[style-name='Subtitle'] => p.doc-sub:fresh"],
+    convertImage: m.images.imgElement(async image => {
+      photos.push(new Blob([await image.readAsArrayBuffer()], { type: image.contentType }));
+      return { src: "docx-photo:" + (photos.length - 1) };
+    })
+  });
+  const doc = docxToJournal(value), urls = [], body = [];
+  let skipped = 0, n = 0;
+  const total = doc.lines.filter(x => typeof x !== "string").length;
+  for (const x of doc.lines) {
+    if (typeof x === "string") { body.push(x); continue; }
+    onStep(`Uploading photo ${++n} of ${total}...`);
+    const blob = photos[+x.img.split(":")[1]];
+    try { const url = await upload(blob, "a"); urls.push(url); body.push(`![](${url})`); }
+    catch (e) { skipped++; }
+  }
+  return { title: doc.title.slice(0, 160), sub: doc.sub.slice(0, 200), body: body.join("\n"), skipped };
+}
+
 /* ---------- Journal ---------- */
 const artView = () => listView("Journal", S.arts.map((r, i) => simpleRow(r.id, `<b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}`, i, S.arts.length, r.visible ? "" : "dim")).join(""), "No entries yet. Tap + Add.");
 function artForm(a) {
@@ -384,6 +479,7 @@ function artForm(a) {
   const ICON_FULL = svgI("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"), ICON_EXIT = svgI("M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5");
   const chip = (attr, label) => `<button type="button" class="chip" ${attr}>${label}</button>`;
   sheet(a ? "Edit Journal" : "New Journal", `
+    <div class="field"><label>Import from Word</label><div class="rt-drop"><span data-docmsg>Drop a .docx file here</span>${chip("data-doc", "Choose file")}<input type="file" class="rt-doc" accept=".docx" hidden></div><small>The first line becomes the Title, the next short line becomes the Subheading, and the rest fills the Journal text in the same order. Check the result, then tap Save.</small></div>
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subheading</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
@@ -472,6 +568,31 @@ function artForm(a) {
     const topBlock = () => { let n = curNode(); if (n && n !== ed) { while (n.parentNode !== ed) n = n.parentNode; return n; } return null; };
     const cellOf = () => { const n = curNode(); if (!n) return null; const el = n.nodeType === 1 ? n : n.parentNode, c = el && el.closest ? el.closest("td") : null; return c && ed.contains(c) ? c : null; };
     const focusCell = c => { if (!c) return; const r = document.createRange(); r.selectNodeContents(c); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+
+    /* import a Word file */
+    const drop = $(".rt-drop", d), docBtn = $("[data-doc]", d), docFile = $(".rt-doc", d), docMsg = $("[data-docmsg]", d);
+    let importing = false;
+    const importDoc = async f => {
+      if (!f || importing) return;
+      if (!/\.docx$/i.test(f.name)) return toast("Only Word .docx files work for now.", true);
+      if (imgBtn.disabled) return toast("Wait for the photo to finish uploading.", true);
+      if ((fT.value.trim() || fS.value.trim() || toText(ed)) && !(await confirmBox("Replace the current title, subheading and text with this file?", "Replace"))) return;
+      importing = imgBtn.disabled = docBtn.disabled = true; docMsg.textContent = "Reading file...";
+      try {
+        const r = await readDocx(f, m => { docMsg.textContent = m; });
+        if (d.isConnected) {
+          fT.value = r.title; fS.value = r.sub; ed.innerHTML = toHtml(r.body); lastNode = null; queue();
+          toast(r.skipped ? `Imported, but ${r.skipped} photo(s) could not be uploaded.` : "Imported. Check it, then tap Save.", !!r.skipped);
+        }
+      } catch (x) { fail(x); }
+      importing = imgBtn.disabled = docBtn.disabled = false; docMsg.textContent = "Drop a .docx file here";
+    };
+    docBtn.onclick = () => docFile.click();
+    docFile.onchange = () => { const f = docFile.files[0]; docFile.value = ""; importDoc(f); };
+    const hasFiles = e => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files");
+    d.addEventListener("dragover", e => { if (hasFiles(e)) { e.preventDefault(); drop.classList.add("over"); } });
+    d.addEventListener("dragleave", e => { if (!d.contains(e.relatedTarget)) drop.classList.remove("over"); });
+    d.addEventListener("drop", e => { if (hasFiles(e)) { e.preventDefault(); drop.classList.remove("over"); importDoc(e.dataTransfer.files[0]); } });
 
     /* photo inside text */
     noFocus(imgBtn);
