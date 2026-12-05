@@ -113,7 +113,7 @@ function journal(){
 .journal-body h4{font-size:1.08rem;line-height:1.4;font-weight:700;margin:1.4em 0 .4em}
 .journal-body strong,.journal-body h4,.journal-body h4 *{font-weight:800;-webkit-text-stroke:.7px currentColor;paint-order:stroke fill}
 .journal-body img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;margin:1.6em auto;border-radius:16px}
-.journal-detail .jr-source{text-align:center;font-size:.85rem;opacity:.7;margin:0 0 24px}.journal-detail>img+.jr-source{margin-top:-20px}.journal-body img+.jr-source{margin-top:-1.2em}.jr-source a{text-decoration:underline}
+.journal-detail .jr-source{text-align:left;font-size:.85rem;opacity:.7;margin:0 0 24px}.journal-detail>img+.jr-source{margin-top:-20px}.journal-body img+.jr-source{margin-top:-1.2em}.jr-source a{text-decoration:underline}
 .journal-body .jr-table-wrap{overflow-x:auto;margin:1.6em 0;border-radius:14px;border:1px solid rgba(0,0,0,.1);background:#fff}
 .journal-body .jr-table{border-collapse:collapse;width:100%;min-width:480px;font-size:.98rem;line-height:1.5}
 .journal-body .jr-table th,.journal-body .jr-table td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(0,0,0,.08)}
