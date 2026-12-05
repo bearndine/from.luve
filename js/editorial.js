@@ -70,6 +70,8 @@ function faq(){const Q=(Array.isArray(window.FAQS)&&window.FAQS.length?window.FA
 const splitCells=l=>{const out=[];let c='';for(let k=0;k<l.length;k++){const ch=l[k];if(ch==='\\'&&l[k+1]==='|'){c+='|';k++;}else if(ch==='|'){out.push(c.trim());c='';}else c+=ch;}out.push(c.trim());return out;};
 const jInline=s=>esc(s).replace(/\[(\/?)b\]/g,'<$1strong>').replace(/\[(\/?)i\]/g,'<$1em>')
  .replace(/(^|[^\w])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g,'$1<strong>$2</strong>').replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g,'$1<em>$2</em>');
+const sourceLine=(name,link)=>{const href=link?url(link):'',label=name||(href?new URL(href).hostname.replace(/^www\./,''):'');
+ return label?`<p class="jr-source">Source: ${href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`:esc(label)}</p>`:'';};
 function waFormat(body){
  const L=String(body||'').replace(/\r/g,'').split('\n'),out=[];
  for(let k=0;k<L.length;k++){
@@ -82,8 +84,8 @@ function waFormat(body){
     out.push('<div class="jr-table-wrap"><table class="jr-table">'+rows.map((r,ri)=>'<tr>'+Array.from({length:n},(_,i)=>{const c=jInline(r[i]||'');const tag=ri===0?'th':'td',cls=no&&i===0?' class="jr-no"':'';return '<'+tag+cls+'>'+c+'</'+tag+'>';}).join('')+'</tr>').join('')+'</table></div>');}
    continue;
   }
-  const pic=t.match(/^!\[\]\((https?:\/\/[^\s)]+)\)$/);
-  if(pic){out.push(`<img src="${esc(pic[1])}" alt="" loading="lazy">`);continue;}
+  const pic=t.match(/^!\[\]\((https?:\/\/[^\s)]+)\)(?:\{([^|}]*)\|([^}]*)\})?$/);
+  if(pic){out.push(`<img src="${esc(pic[1])}" alt="" loading="lazy">`+sourceLine(pic[3],pic[2]));continue;}
   const m=t.match(/^(#{2,4})\s*(.+)$/),tag=m?'h'+m[1].length:'p';
   out.push(`<${tag}>${jInline(m?m[2]:l.replace(/\s+$/,''))}</${tag}>`);
  }
@@ -111,6 +113,7 @@ function journal(){
 .journal-body h4{font-size:1.08rem;line-height:1.4;font-weight:700;margin:1.4em 0 .4em}
 .journal-body strong,.journal-body h4,.journal-body h4 *{font-weight:800;-webkit-text-stroke:.7px currentColor;paint-order:stroke fill}
 .journal-body img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;margin:1.6em auto;border-radius:16px}
+.journal-detail .jr-source{text-align:center;font-size:.85rem;opacity:.7;margin:0 0 24px}.journal-detail>img+.jr-source{margin-top:-20px}.journal-body img+.jr-source{margin-top:-1.2em}.jr-source a{text-decoration:underline}
 .journal-body .jr-table-wrap{overflow-x:auto;margin:1.6em 0;border-radius:14px;border:1px solid rgba(0,0,0,.1);background:#fff}
 .journal-body .jr-table{border-collapse:collapse;width:100%;min-width:480px;font-size:.98rem;line-height:1.5}
 .journal-body .jr-table th,.journal-body .jr-table td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid rgba(0,0,0,.08)}
@@ -125,7 +128,7 @@ function journal(){
  const key=(parts[0]==='journal'&&parts[1])?decodeURIComponent(parts[1]):(qs.get('slug')||qs.get('id'));
  const a=key?list.find(x=>x.slug===key||String(x.id)===key):null;
  if(a&&location.search){history.replaceState(null,'','/journal/'+encodeURIComponent(a.slug||a.id));}
- if(a){return `<main><section class="section cream"><div class="wrap journal-detail"><p class="breadcrumbs"><a href="/journal">Journal</a> / ${esc(a.title)}</p><h1>${esc(a.title)}</h1>${a.subtitle?`<p class="journal-sub">${esc(a.subtitle)}</p>`:''}${a.image?`<img src="${esc(a.image)}" alt="${esc(a.title)}">`:''}<div class="journal-body">${waFormat(a.body)}</div><p style="margin-top:24px"><a class="button" href="/journal">← All Journal</a></p></div></section></main>`;}
+ if(a){return `<main><section class="section cream"><div class="wrap journal-detail"><p class="breadcrumbs"><a href="/journal">Journal</a> / ${esc(a.title)}</p><h1>${esc(a.title)}</h1>${a.subtitle?`<p class="journal-sub">${esc(a.subtitle)}</p>`:''}${a.image?`<img src="${esc(a.image)}" alt="${esc(a.title)}">`+sourceLine(a.image_source_name,a.image_source):''}<div class="journal-body">${waFormat(a.body)}</div><p style="margin-top:24px"><a class="button" href="/journal">← All Journal</a></p></div></section></main>`;}
  return `<main>${mast(t('journal_kicker','LITTLE STORIES'),t('journal_title','Journal'),t('journal_description','Read our latest stories and tips.'))}<section class="section cream"><div class="wrap journal-list">${list.length?list.map(x=>`<a class="journal-row" href="/journal/${encodeURIComponent(x.slug||x.id)}">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:'<div></div>'}<div><h3>${esc(x.title)}</h3><p>${esc(x.subtitle||'')}</p></div></a>`).join(''):'<div class="card-panel">No journals yet. Check back soon ♡</div>'}</div></section></main>`;
 }
 function contact(){return `<main>${mast(t('contact_kicker','SAY HELLO'),t('contact_title',"Let's keep in touch."),t('contact_description','Questions or ideas? Find us on social media.'))}<section class="section cream"><div class="wrap contact-grid"><article class="card-panel"><span class="eyebrow">SOCIALS</span><h3>${esc(t('contact_social_title','Come say hi ♡'))}</h3><p>${esc(t('contact_social_desc','Follow our little world for new collections and updates.'))}</p>${socials().map(s=>url(s.href)?`<p><a class="tiny-link" target="_blank" rel="noopener noreferrer" href="${esc(url(s.href))}">${esc(s.label)} ↗</a></p>`:`<p>${esc(s.label)}: link coming soon</p>`).join('')}</article><article class="card-panel"><span class="eyebrow">CONTACT</span><h3>${esc(t('contact_message_title','A little message'))}</h3><p>${esc(t('contact_message_desc','Have a question about a product? Chat directly with From.Luve.'))}</p><a class="button" target="_blank" rel="noopener noreferrer" href="${esc(url('https://wa.me/'+String(settings('wa',C.wa||'')).replace(/\D/g,'')+'?text='+encodeURIComponent('Halo From.Luve! Aku mau tanya tentang produk ♡')))}">Chat on WhatsApp ↗</a></article></div></section></main>`}
@@ -134,6 +137,9 @@ function updateBag(){const n=count();if($('#bagCounter'))$('#bagCounter').textCo
 function add(id){const p=byId(id);if(!p||p.soldOut)return;if(page!=='product'&&p.variants.length>1){location.href='product.html?id='+encodeURIComponent(p.id);return}
  const variant=(page==='product'&&$('#variant')?$('#variant').value:p.variants[0]||'Single');const n=page==='product'?Number($('#quantity')?.value):1;if(!Number.isInteger(n)||n<1||n>99){notify('Choose a quantity between 1 and 99.');return}let found=cart.find(x=>x.id===id&&x.variant===variant);if(found)found.qty=Math.min(99,found.qty+n);else cart.push({id,variant,qty:n,snapshotName:p.plain});persist(CART_KEY,cart);updateBag();notify('Added to your bag ♡')}
 function bind(){
+ /* daftar isi: a line that matches a later heading becomes a link to it */
+ const heads=$$('.journal-body>h2,.journal-body>h3,.journal-body>h4'),key=v=>v.toLowerCase().replace(/\s+/g,' ').trim().replace(/^(\d+[.)]|[-•])\s*/,'').replace(/[.:]+$/,'');
+ $$('.journal-body>p').forEach(p=>{const k=key(p.textContent),h=k&&heads.find(x=>key(x.textContent)===k&&(p.compareDocumentPosition(x)&4));if(!h)return;const a=document.createElement('a');a.href=location.pathname;a.style.textDecoration='underline';a.append(...p.childNodes);p.append(a);h.style.scrollMarginTop='110px';a.onclick=e=>{e.preventDefault();h.scrollIntoView({behavior:'smooth'})};});
  $('#menuToggle')?.addEventListener('click',()=>{const n=$('#topNav');n.classList.toggle('open');$('#menuToggle').setAttribute('aria-expanded',String(n.classList.contains('open')))});
  $('#searchToggle')?.addEventListener('click',()=>{const s=$('#singleSearch');s.classList.toggle('open');$('#searchToggle').setAttribute('aria-expanded',String(s.classList.contains('open')));if(s.classList.contains('open'))$('#siteSearch').focus()});
  $$('[data-add]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.add)));
