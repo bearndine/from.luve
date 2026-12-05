@@ -9,71 +9,36 @@
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
   const FLOWERS = 34;                           // how many flowers pop (0 = none)
-  const DURATION = 2100;                        // total animation time in ms
-  const FLOWER_AT = 120;                        // when the flowers burst (ms)
-  const AUDIO_SKIP = 0.5;                       // seconds cut from the start of the sound, so the loud part hits sooner (0 = keep all)
-  const SYNC = 0;                               // fine tune (ms). Picture comes BEFORE sound: use 150, 300. Sound comes first: use -150, -300
+  const SYNC = 0;                               // ms. Picture comes BEFORE sound: 200. Sound comes BEFORE picture: -200
   /* ===================== */
 
-  let busy = false, last = null, hits = [], pre = [], ctx = null, buf = null, lead = 0;
+  let busy = false, last = null, hits = [], pre = [], ctx = null, buf = null;
   let soundReady = Promise.resolve();
-
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  // seconds of silence at the start of the sound file, so it can be skipped
-  function findStart(b) {
-    let first = b.length;
-    for (let c = 0; c < b.numberOfChannels; c++) {
-      const d = b.getChannelData(c);
-      for (let i = 0; i < first; i++) if (Math.abs(d[i]) > .02) { first = i; break; }
-    }
-    return first < b.length ? Math.max(0, first / b.sampleRate - .02) : 0;
-  }
-
-  const loadImage = i => (i.complete && i.naturalWidth) ? Promise.resolve(i) : new Promise((ok, no) => {
-    i.addEventListener('load', () => ok(i), { once: true });
-    i.addEventListener('error', () => no(i), { once: true });
-  });
-
-  // true only if the browser allows sound right now (it needs one tap on the page first)
-  async function soundAllowed() {
-    if (!ctx || !buf) return false;
-    if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), wait(80)]);
-    return ctx.state === 'running';
-  }
-
-  // how long the picture should wait so it lines up with what you hear (negative = sound waits)
-  function syncDelay() {
-    const q = new URLSearchParams(location.search).get('sync'); // test on a phone: ?surprise&sync=200
-    const fine = q !== null && Number.isFinite(+q) ? +q : SYNC;
-    return Math.max(-1500, Math.min(1500, fine));
-  }
-
-  function soundStart() {
-    const q = new URLSearchParams(location.search).get('skip'); // test on a phone: ?surprise&skip=0.3
-    const skip = q !== null && Number.isFinite(+q) ? +q : AUDIO_SKIP;
-    return Math.max(0, Math.min(lead + skip, buf.duration - .2));
+  function syncMs() {
+    const q = new URLSearchParams(location.search).get('sync'); // test: ?surprise&sync=200
+    const v = q !== null && Number.isFinite(+q) ? +q : SYNC;
+    return Math.max(-1500, Math.min(1500, v));
   }
 
   function playSound(after) {
+    if (!ctx || !buf || ctx.state !== 'running') return; // never play late
     try {
       const s = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + after / 1000, soundStart());
+      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + after / 1000);
     } catch (e) {}
   }
 
-  async function show() {
+  function show() {
     if (busy) return;
     busy = true;
-    const img = pre[Math.floor(Math.random() * pre.length)];
-    let sound = false;
-    try {
-      // wait until BOTH the picture and the sound are ready, then start them in the same frame
-      await Promise.all([loadImage(img), Promise.race([soundReady, wait(250)])]);
-      sound = await soundAllowed();
-    } catch (e) { busy = false; console.warn('Surprise image not found:', img && img.src); return; }
-
-    requestAnimationFrame(() => {
+    const img = pre[Math.floor(Math.random() * pre.length)] || new Image();
+    const go = async () => {
+      // wait for the sound too, so picture and sound start together
+      await Promise.race([soundReady, wait(600)]);
+      if (ctx && ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), wait(100)]);
+      const d = syncMs(), hold = Math.max(0, d);
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center';
       const pic = img.cloneNode();
@@ -81,18 +46,16 @@
       pic.style.cssText = `width:${SIZE};height:${SIZE};object-fit:contain;position:relative;z-index:2`;
       box.append(pic);
       document.body.append(box);
-      const d = sound ? syncDelay() : 0, hold = Math.max(0, d);
-      if (sound) playSound(Math.max(0, -d));
+      playSound(Math.max(0, -d)); // sound and animation start together
       pic.animate([
-        { transform: 'translateY(40vh) scale(.3) rotate(-20deg)', opacity: 0 },
-        { transform: 'translateY(0) scale(1.15) rotate(0deg)', opacity: 1, offset: .06 },
-        { transform: 'scale(.95) rotate(0deg)', offset: .22 },
-        { transform: 'scale(1.12) rotate(-8deg)', offset: .3 },
-        { transform: 'scale(1.05) rotate(7deg)', offset: .42 },
-        { transform: 'scale(1.03) rotate(-5deg)', offset: .54 },
-        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .72 },
+        { transform: 'translateY(60vh) scale(.1) rotateY(0deg)', opacity: 0 },
+        { transform: 'translateY(0) scale(1.15) rotateY(360deg)', opacity: 1, offset: .25 },
+        { transform: 'scale(.95) rotate(-8deg)', offset: .38 },
+        { transform: 'scale(1.05) rotate(7deg)', offset: .5 },
+        { transform: 'scale(1) rotate(-4deg)', offset: .62 },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .78 },
         { transform: 'translateY(55vh) scale(.2) rotate(25deg)', opacity: 0 }
-      ], { duration: DURATION, delay: hold, easing: 'linear', fill: 'both' });
+      ], { duration: 2600, delay: hold, easing: 'ease-in-out', fill: 'both' });
 
       // flower pop
       const symbols = ['✿', '❀', '❁', '✾', '❃'];
@@ -112,12 +75,14 @@
           { transform: `${base} scale(.92) rotate(-6deg)`, opacity: 1, offset: .42 },
           { transform: `${base} scale(1) rotate(0deg)`, opacity: 1, offset: .75 },
           { transform: `translate(-50%,-50%) translate(${x}vmin,${(+y + 6).toFixed(1)}vmin) scale(.5) rotate(40deg)`, opacity: 0 }
-        ], { duration: 1350, delay: hold + FLOWER_AT + Math.random() * 120, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'both' });
+        ], { duration: 1700, delay: hold + 150 + Math.random() * 650, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'both' });
       }
 
-      if (navigator.vibrate) setTimeout(() => navigator.vibrate([80, 40, 120]), hold);
-      setTimeout(() => { box.remove(); busy = false; }, hold + Math.max(0, -d) + DURATION + 100);
-    });
+      if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
+      setTimeout(() => { box.remove(); busy = false; }, 2800 + Math.abs(d));
+    };
+    if (img.complete && img.naturalWidth) go();
+    else { img.onload = go; img.onerror = () => { busy = false; console.warn('Surprise image not found:', img.src); }; }
   }
 
   function onMotion(e) {
@@ -129,7 +94,7 @@
       if (power > SHAKE_POWER) {
         hits = hits.filter(t => now - t < 700);
         hits.push(now);
-        if (hits.length >= 2) { hits = []; show(); }
+        if (hits.length >= 3) { hits = []; show(); }
       }
     }
     last = { x: a.x, y: a.y, z: a.z };
@@ -147,7 +112,7 @@
       ctx = new AC();
       soundReady = fetch(SOUND).then(r => r.arrayBuffer())
         .then(d => new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)))
-        .then(b => { buf = b; lead = findStart(b); })
+        .then(b => { buf = b; })
         .catch(e => console.warn('Surprise sound problem:', e));
       const unlock = () => { if (ctx.state !== 'running') ctx.resume(); };
       ['touchend', 'click'].forEach(t => document.addEventListener(t, unlock, true));
