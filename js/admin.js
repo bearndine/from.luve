@@ -144,7 +144,7 @@ const shrink = f => new Promise((res, rej) => {
 
 /* ---------- shared list row ---------- */
 const arrows = (i, n) => `<span><button data-a="up" ${i ? "" : "disabled"} aria-label="Move up">&#9650;</button><button data-a="down" ${i < n - 1 ? "" : "disabled"} aria-label="Move down">&#9660;</button></span>`;
-const simpleRow = (id, info, i, n, extra = "", tool = "") => `<article class="row ${extra}" data-id="${esc(id)}" style="grid-template-columns:1fr"><div class="info" data-a="edit">${info}</div>
+const simpleRow = (id, info, i, n, extra = "", tool = "", tapInfo = true) => `<article class="row ${extra}" data-id="${esc(id)}" style="grid-template-columns:1fr"><div class="info" ${tapInfo ? 'data-a="edit"' : 'style="cursor:auto"'}>${info}</div>
   <div class="ctl"><button data-a="edit">Edit</button>${tool}${arrows(i, n)}<button class="del" data-a="del">Delete</button></div></article>`;
 const listView = (title, rows, empty) => `<div class="vh"><h1>${title}</h1><button class="btn" data-a="new">+ Add</button></div><div class="list">${rows || `<p class="empty">${empty}</p>`}</div>`;
 
@@ -490,7 +490,7 @@ async function toggleArt(r, btn) {
     await refresh(); toast(visible ? "Now visible on the website" : "Hidden from the website");
   } catch (x) { btn.disabled = false; throw x; }
 }
-const artView = () => listView("Journal", S.arts.map((r, i) => simpleRow(r.id, `<b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}`, i, S.arts.length, r.visible ? "" : "dim", eyeBtn(r.visible))).join(""), "No entries yet. Tap + Add.");
+const artView = () => listView("Journal", S.arts.map((r, i) => simpleRow(r.id, `<b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}`, i, S.arts.length, r.visible ? "" : "dim", eyeBtn(r.visible), false)).join(""), "No entries yet. Tap + Add.");
 function artForm(a) {
   let img = (a && a.image) || ""; const old = img;
   const DKEY = "fromluve:journal-draft:" + (a ? a.id : "new");
