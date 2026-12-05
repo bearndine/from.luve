@@ -370,7 +370,7 @@ function artForm(a) {
   const svgI = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
   const ICON_FULL = svgI("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"), ICON_EXIT = svgI("M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5");
   const chip = (attr, label) => `<button type="button" class="chip" ${attr}>${label}</button>`;
-  sheet(a ? "Edit entry" : "New Journal", `
+  sheet(a ? "Edit Journal" : "New Journal", `
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subheading</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
