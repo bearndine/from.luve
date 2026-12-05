@@ -91,7 +91,7 @@ function waFormat(body){
 }
 function journal(){
  if(!document.getElementById('journalCss')){const s=document.createElement('style');s.id='journalCss';s.textContent=`
-.journal-list{display:grid;gap:22px;max-width:980px;margin:0 auto}
+.journal-list{display:grid;gap:22px;max-width:980px;margin:0 auto}@media(min-width:1000px){.journal-list{max-width:min(1112px,calc(100% - 248px))}}
 .journal-row{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:28px;align-items:center;padding:16px;background:#fff;border-radius:var(--radius,24px);text-decoration:none;color:inherit;box-shadow:0 6px 20px rgba(0,0,0,.06);transition:transform .2s,box-shadow .2s}
 .journal-row:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.1)}
 .journal-row img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px;display:block}
