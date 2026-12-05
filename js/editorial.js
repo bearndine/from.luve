@@ -97,7 +97,7 @@ function journal(){
 .journal-row img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px;display:block}
 .journal-row h3{margin:0 0 10px;font-size:clamp(1.35rem,2.6vw,2rem);line-height:1.25}
 .journal-row p{margin:0;opacity:.75;font-size:1.05rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.journal-detail{max-width:720px;margin:0 auto}
+.journal-detail{max-width:720px;margin:0 auto}@media(min-width:1000px){.journal-detail{max-width:min(1112px,calc(100% - 248px))}}
 .journal-detail .breadcrumbs{margin-bottom:18px}
 .journal-detail h1{margin:0 0 10px;font-size:clamp(1.9rem,4.5vw,2.9rem);line-height:1.18}
 .journal-sub{opacity:.75;margin:0 0 22px;font-size:1.15rem;line-height:1.55}
