@@ -78,8 +78,8 @@ function waFormat(body){
   if(t==='[table]'){
    const rows=[];k++;
    while(k<L.length&&L[k].trim()!=='[/table]'){rows.push(splitCells(L[k]));k++;}
-   if(rows.length){const n=Math.max(1,...rows.map(r=>r.length));
-    out.push('<div class="jr-table-wrap"><table class="jr-table">'+rows.map((r,ri)=>'<tr>'+Array.from({length:n},(_,i)=>{const c=jInline(r[i]||'');return ri===0?'<th>'+c+'</th>':'<td>'+c+'</td>';}).join('')+'</tr>').join('')+'</table></div>');}
+   if(rows.length){const n=Math.max(1,...rows.map(r=>r.length)),no=/^(no\.?|nomor|huruf)$/i.test(rows[0][0]||'');
+    out.push('<div class="jr-table-wrap"><table class="jr-table">'+rows.map((r,ri)=>'<tr>'+Array.from({length:n},(_,i)=>{const c=jInline(r[i]||'');const tag=ri===0?'th':'td',cls=no&&i===0?' class="jr-no"':'';return '<'+tag+cls+'>'+c+'</'+tag+'>';}).join('')+'</tr>').join('')+'</table></div>');}
    continue;
   }
   const pic=t.match(/^!\[\]\((https?:\/\/[^\s)]+)\)$/);
@@ -117,6 +117,7 @@ function journal(){
 .journal-body .jr-table th{background:var(--soft,#fdeaf3);font-weight:700}
 .journal-body .jr-table td+td,.journal-body .jr-table th+th{border-left:1px solid rgba(0,0,0,.06)}
 .journal-body .jr-table tr:last-child td{border-bottom:0}
+.journal-body .jr-table .jr-no{width:1%;white-space:nowrap;text-align:center;background:var(--soft,#fdeaf3);font-weight:700}
 @media(max-width:700px){.journal-row{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px;align-items:start}.journal-row h3{font-size:1.4rem;margin-bottom:8px}.journal-row p{font-size:1rem}.journal-row>div:last-child{padding:0 6px 8px}.journal-row>div:first-child:empty{display:none}.journal-body{font-size:1.03rem;line-height:1.8}}`;document.head.append(s);}
  const list=Array.isArray(window.JOURNAL)?window.JOURNAL:[];
  const parts=location.pathname.split('/').filter(Boolean);
@@ -124,7 +125,7 @@ function journal(){
  const key=(parts[0]==='journal'&&parts[1])?decodeURIComponent(parts[1]):(qs.get('slug')||qs.get('id'));
  const a=key?list.find(x=>x.slug===key||String(x.id)===key):null;
  if(a&&location.search){history.replaceState(null,'','/journal/'+encodeURIComponent(a.slug||a.id));}
- if(a){return `<main><section class="section cream"><div class="wrap journal-detail"><p class="breadcrumbs"><a href="/journal">Journal</a> / ${esc(a.title)}</p><h1>${esc(a.title)}</h1>${a.subtitle?`<p class="journal-sub">${esc(a.subtitle)}</p>`:''}${a.image?`<img src="${esc(a.image)}" alt="${esc(a.title)}">`:''}<div class="journal-body">${waFormat(a.body)}</div><p style="margin-top:24px"><a class="button" href="/journal">← All entries</a></p></div></section></main>`;}
+ if(a){return `<main><section class="section cream"><div class="wrap journal-detail"><p class="breadcrumbs"><a href="/journal">Journal</a> / ${esc(a.title)}</p><h1>${esc(a.title)}</h1>${a.subtitle?`<p class="journal-sub">${esc(a.subtitle)}</p>`:''}${a.image?`<img src="${esc(a.image)}" alt="${esc(a.title)}">`:''}<div class="journal-body">${waFormat(a.body)}</div><p style="margin-top:24px"><a class="button" href="/journal">← All Journal</a></p></div></section></main>`;}
  return `<main>${mast(t('journal_kicker','LITTLE STORIES'),t('journal_title','Journal'),t('journal_description','Read our latest stories and tips.'))}<section class="section cream"><div class="wrap journal-list">${list.length?list.map(x=>`<a class="journal-row" href="/journal/${encodeURIComponent(x.slug||x.id)}">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:'<div></div>'}<div><h3>${esc(x.title)}</h3><p>${esc(x.subtitle||'')}</p></div></a>`).join(''):'<div class="card-panel">No journals yet. Check back soon ♡</div>'}</div></section></main>`;
 }
 function contact(){return `<main>${mast(t('contact_kicker','SAY HELLO'),t('contact_title',"Let's keep in touch."),t('contact_description','Questions or ideas? Find us on social media.'))}<section class="section cream"><div class="wrap contact-grid"><article class="card-panel"><span class="eyebrow">SOCIALS</span><h3>${esc(t('contact_social_title','Come say hi ♡'))}</h3><p>${esc(t('contact_social_desc','Follow our little world for new collections and updates.'))}</p>${socials().map(s=>url(s.href)?`<p><a class="tiny-link" target="_blank" rel="noopener noreferrer" href="${esc(url(s.href))}">${esc(s.label)} ↗</a></p>`:`<p>${esc(s.label)}: link coming soon</p>`).join('')}</article><article class="card-panel"><span class="eyebrow">CONTACT</span><h3>${esc(t('contact_message_title','A little message'))}</h3><p>${esc(t('contact_message_desc','Have a question about a product? Chat directly with From.Luve.'))}</p><a class="button" target="_blank" rel="noopener noreferrer" href="${esc(url('https://wa.me/'+String(settings('wa',C.wa||'')).replace(/\D/g,'')+'?text='+encodeURIComponent('Halo From.Luve! Aku mau tanya tentang produk ♡')))}">Chat on WhatsApp ↗</a></article></div></section></main>`}
