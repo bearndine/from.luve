@@ -9,7 +9,7 @@
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
   const FLOWERS = 34;                           // how many flowers pop (0 = none)
-  const AUDIO_SKIP = 1;                       // sound comes this many seconds earlier (bigger = earlier)
+  const AUDIO_SKIP = 0.2;                       // sound comes this many seconds earlier (bigger = earlier)
   const SYNC = 0;                               // ms. Picture comes BEFORE sound: 200. Sound comes BEFORE picture: -200
   /* ===================== */
 
