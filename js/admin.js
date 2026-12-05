@@ -321,8 +321,8 @@ function toHtml(body) {
       while (k < L.length && L[k].trim() !== "[/table]") { rows.push(splitCells(L[k])); k++; }
       out.push(tableHtml(rows)); continue;
     }
-    const pic = t.match(/^!\[\]\((https?:\/\/[^\s)]+)\)$/);
-    if (pic) { out.push(`<p><img src="${esc(pic[1])}" alt=""></p>`); continue; }
+    const pic = t.match(/^!\[\]\((https?:\/\/[^\s)]+)\)(?:\{([^|}]*)\|([^}]*)\})?$/);
+    if (pic) { out.push(`<p><img src="${esc(pic[1])}" alt="" data-link="${esc(pic[2] || "")}" data-name="${esc(pic[3] || "")}"></p>`); continue; }
     const m = t.match(/^(#{2,4})\s*(.+)$/), tag = m ? "h" + m[1].length : "p";
     out.push(`<${tag}>${jInline(m ? m[2] : l.replace(/\s+$/, ""))}</${tag}>`);
   }
@@ -344,7 +344,7 @@ function toText(root) {
       cur += t; return;
     }
     if (n.nodeName === "BR") return flush();
-    if (n.nodeName === "IMG") { flush(); push(`![](${n.getAttribute("src")})`); return; }
+    if (n.nodeName === "IMG") { flush(); const link = n.dataset.link || "", name = n.dataset.name || ""; push(`![](${n.getAttribute("src")})` + (link || name ? `{${link}|${name}}` : "")); return; }
     if (n.classList && n.classList.contains("rt-tw")) { flush(); const tb = n.querySelector("table"); if (tb) tableOut(tb); return; }
     const isBlock = /^(P|DIV|H[1-6]|LI|UL|OL|BLOCKQUOTE)$/.test(n.nodeName), before = head;
     if (isBlock) { flush(); const h = n.nodeName.match(/^H([1-6])$/); if (h) head = "#".repeat(Math.min(4, Math.max(2, +h[1]))) + " "; }
@@ -362,6 +362,19 @@ function toText(root) {
   return lines.join("\n");
 }
 
+/* ---------- photo source ---------- */
+const sourceFields = (name, link) => `
+  <div class="field"><label>Source name</label><input name="srcName" maxlength="80" placeholder="e.g. Pinterest" value="${esc(name)}"></div>
+  <div class="field"><label>Source link</label><input name="srcLink" inputmode="url" autocapitalize="off" placeholder="https://" value="${esc(link)}"></div>`;
+function cleanSource(name, link) {
+  name = String(name || "").replace(/[|{}]/g, "").trim(); link = String(link || "").trim();
+  if (link) {
+    if (!/^https?:\/\//i.test(link)) link = "https://" + link;
+    try { link = new URL(link).href.replace(/\|/g, "%7C").replace(/\}/g, "%7D"); } catch (x) { throw new Error("That source link does not look right."); }
+  }
+  return { name, link };
+}
+
 /* ---------- Journal ---------- */
 const artView = () => listView("Journal", S.arts.map((r, i) => simpleRow(r.id, `<b>${esc(r.title)}</b><small>${esc(r.subtitle || "")}</small>${r.visible ? "" : '<div class="tags"><i class="mute">Hidden</i></div>'}`, i, S.arts.length, r.visible ? "" : "dim")).join(""), "No entries yet. Tap + Add.");
 function artForm(a) {
@@ -374,6 +387,7 @@ function artForm(a) {
     <div class="field"><label>Title</label><input name="title" required maxlength="160" value="${esc(a && a.title)}"></div>
     <div class="field"><label>Subheading</label><input name="sub" maxlength="200" value="${esc(a && a.subtitle)}"></div>
     <div class="field"><label>Photo</label><div id="ph"></div><small>The photo is resized automatically.</small></div>
+    ${sourceFields(a && a.image_source_name, a && a.image_source)}
     <div class="field rt-field"><label>Journal text</label>
       <div class="chips rt-bar">
         ${chip('data-f="bold"', "<b>Bold</b>")}${chip('data-f="italic"', "<i>Italic</i>")}${chip('data-f="h2"', "Title")}${chip('data-f="h3"', "Subheading")}${chip("data-img", "+ Photo")}
@@ -391,7 +405,7 @@ function artForm(a) {
         <input type="file" class="rt-file" accept="image/*" hidden></div>
       <div class="rt-wrap"><button type="button" class="rt-fs" data-full title="Fullscreen" aria-label="Fullscreen">${ICON_FULL}</button>
       <div class="rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Journal text">${toHtml(a && a.body)}</div></div>
-      <small>Enter adds a blank line. To add a photo or table, tap a line first. To change rows or columns, tap a cell, then open Table. Numbers fill in automatically, Tab moves to the next cell, Enter moves down, and the first row is the header. Tap a photo to remove it.</small></div>
+      <small>Enter adds a blank line. To add a photo or table, tap a line first. To change rows or columns, tap a cell, then open Table. Numbers fill in automatically, Tab moves to the next cell, Enter moves down, and the first row is the header. Tap a photo to add its source or remove it.</small></div>
     <label class="sw"><input type="checkbox" name="vis" ${!a || a.visible ? "checked" : ""}>Visible on the website</label>`,
   async d => {
     if ($("#ph", d).querySelector(".busy") || $("[data-img]", d).disabled) throw new Error("Wait for the photo to finish uploading.");
@@ -400,6 +414,9 @@ function artForm(a) {
     const base = slugOf(title, "journal");
     let slug = (a && a.slug) || base, n = 2; while (S.arts.some(x => x.slug === slug && (!a || x.id !== a.id))) slug = base + "-" + n++;
     const row = { title, slug, subtitle: f.get("sub").trim(), image: img, body: toText($(".rt", d)), visible: f.get("vis") === "on" };
+    const src = cleanSource(f.get("srcName"), f.get("srcLink"));
+    /* these two columns are only sent when used, so saving still works without them */
+    if (src.name || src.link || (a && "image_source" in a)) Object.assign(row, { image_source: src.link, image_source_name: src.name });
     const { error } = a ? await sb.from("journal").update(row).eq("id", a.id) : await sb.from("journal").insert({ ...row, sort_order: nextOrder(S.arts) });
     if (error) throw error;
     d.dataset.saved = "1"; localStorage.removeItem(DKEY);
@@ -415,7 +432,8 @@ function artForm(a) {
     const noFocus = b => { b.onmousedown = e => e.preventDefault(); };
 
     /* draft autosave (browser only, until Save) */
-    const snap = () => JSON.stringify({ t: fT.value, s: fS.value, i: img, b: toText(ed), v: fV.checked });
+    const fN = $("[name=srcName]", d), fL = $("[name=srcLink]", d);
+    const snap = () => JSON.stringify({ n: fN.value, l: fL.value, t: fT.value, s: fS.value, i: img, b: toText(ed), v: fV.checked });
     const base0 = snap(); let timer = 0;
     const saveDraft = () => {
       if (!d.isConnected || d.dataset.saved) return;
@@ -471,7 +489,15 @@ function artForm(a) {
       } catch (x) { fail(x); }
       imgBtn.disabled = false; imgBtn.textContent = "+ Photo";
     };
-    ed.onclick = async e => { const im = e.target.closest("img"); if (im && await confirmBox("Remove this photo from the text?", "Remove")) { im.remove(); queue(); } };
+    ed.onclick = e => {
+      const im = e.target.closest("img"); if (!im) return;
+      const box = sheet("Photo source", sourceFields(im.dataset.name, im.dataset.link) + `<button type="button" class="btn danger" data-remove>Remove photo</button>`,
+        async s => {
+          const src = cleanSource($("[name=srcName]", s).value, $("[name=srcLink]", s).value);
+          im.dataset.name = src.name; im.dataset.link = src.link; queue();
+        });
+      $("[data-remove]", box).onclick = () => { im.remove(); box.remove(); queue(); };
+    };
 
     /* tables: first row = header; +/- edit the selected table, or the new-table preview when none is selected */
     const menu = $(".rt-menu", d), ddBtn = $("[data-dd]", d), thd = $("[data-thd]", d);
@@ -615,7 +641,7 @@ function artForm(a) {
     if (draft && draft.d && draft.d !== base0) {
       confirmBox(`There is an unsaved draft from ${new Date(draft.at).toLocaleString()}. Restore it? (Cancel discards the draft.)`, "Restore").then(yes => {
         if (!yes) { localStorage.removeItem(DKEY); return; }
-        const v = JSON.parse(draft.d); fT.value = v.t; fS.value = v.s; fV.checked = v.v; img = v.i; ed.innerHTML = toHtml(v.b); paint(); queue();
+        const v = JSON.parse(draft.d); fT.value = v.t; fS.value = v.s; fV.checked = v.v; img = v.i; fN.value = v.n || ""; fL.value = v.l || ""; ed.innerHTML = toHtml(v.b); paint(); queue();
       });
     }
   });
