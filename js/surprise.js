@@ -3,14 +3,15 @@
   'use strict';
 
   /* ===== EDIT HERE ===== */
-  const IMAGES = ['/assets/surprise.png?v=3'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
+  const IMAGES = ['/assets/surprise.png?v=4'];  // add more: ['/assets/a.png', '/assets/b.png']  (one is picked at random)
   const SOUND = '/assets/surprise.mp3?v=4';   // sound effect ('' = no sound)
   const VOLUME = 1;                             // 0 = silent, 1 = full
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
   const FLOWERS = 34;                           // how many flowers pop (0 = none)
   const DURATION = 2100;                        // total animation time in ms
-  const FLOWER_AT = 500;                        // when the flowers burst (ms), on the loud part of the sound
+  const FLOWER_AT = 120;                        // when the flowers burst (ms)
+  const SYNC = 0;                               // fine tune (ms). Picture comes BEFORE sound: use 150, 300. Sound comes first: use -150, -300
   /* ===================== */
 
   let busy = false, last = null, hits = [], pre = [], ctx = null, buf = null, lead = 0;
@@ -36,14 +37,21 @@
   // true only if the browser allows sound right now (it needs one tap on the page first)
   async function soundAllowed() {
     if (!ctx || !buf) return false;
-    if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), wait(150)]);
+    if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), wait(80)]);
     return ctx.state === 'running';
   }
 
-  function playSound() {
+  // how long the picture should wait so it lines up with what you hear (negative = sound waits)
+  function syncDelay() {
+    const q = new URLSearchParams(location.search).get('sync'); // test on a phone: ?surprise&sync=200
+    const fine = q !== null && Number.isFinite(+q) ? +q : SYNC;
+    return Math.max(-1500, Math.min(1500, fine));
+  }
+
+  function playSound(after) {
     try {
       const s = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(0, lead);
+      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + after / 1000, lead);
     } catch (e) {}
   }
 
@@ -54,7 +62,7 @@
     let sound = false;
     try {
       // wait until BOTH the picture and the sound are ready, then start them in the same frame
-      await Promise.all([loadImage(img), Promise.race([soundReady, wait(1500)])]);
+      await Promise.all([loadImage(img), Promise.race([soundReady, wait(250)])]);
       sound = await soundAllowed();
     } catch (e) { busy = false; console.warn('Surprise image not found:', img && img.src); return; }
 
@@ -66,17 +74,18 @@
       pic.style.cssText = `width:${SIZE};height:${SIZE};object-fit:contain;position:relative;z-index:2`;
       box.append(pic);
       document.body.append(box);
-      if (sound) playSound();
+      const d = sound ? syncDelay() : 0, hold = Math.max(0, d);
+      if (sound) playSound(Math.max(0, -d));
       pic.animate([
         { transform: 'translateY(40vh) scale(.3) rotate(-20deg)', opacity: 0 },
-        { transform: 'translateY(0) scale(1.15) rotate(0deg)', opacity: 1, offset: .1 },
+        { transform: 'translateY(0) scale(1.15) rotate(0deg)', opacity: 1, offset: .06 },
         { transform: 'scale(.95) rotate(0deg)', offset: .22 },
         { transform: 'scale(1.12) rotate(-8deg)', offset: .3 },
         { transform: 'scale(1.05) rotate(7deg)', offset: .42 },
         { transform: 'scale(1.03) rotate(-5deg)', offset: .54 },
         { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .72 },
         { transform: 'translateY(55vh) scale(.2) rotate(25deg)', opacity: 0 }
-      ], { duration: DURATION, easing: 'linear', fill: 'forwards' });
+      ], { duration: DURATION, delay: hold, easing: 'linear', fill: 'both' });
 
       // flower pop
       const symbols = ['✿', '❀', '❁', '✾', '❃'];
@@ -96,11 +105,11 @@
           { transform: `${base} scale(.92) rotate(-6deg)`, opacity: 1, offset: .42 },
           { transform: `${base} scale(1) rotate(0deg)`, opacity: 1, offset: .75 },
           { transform: `translate(-50%,-50%) translate(${x}vmin,${(+y + 6).toFixed(1)}vmin) scale(.5) rotate(40deg)`, opacity: 0 }
-        ], { duration: 1350, delay: FLOWER_AT + Math.random() * 180, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'both' });
+        ], { duration: 1350, delay: hold + FLOWER_AT + Math.random() * 120, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'both' });
       }
 
-      if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
-      setTimeout(() => { box.remove(); busy = false; }, DURATION + 100);
+      if (navigator.vibrate) setTimeout(() => navigator.vibrate([80, 40, 120]), hold);
+      setTimeout(() => { box.remove(); busy = false; }, hold + Math.max(0, -d) + DURATION + 100);
     });
   }
 
@@ -113,7 +122,7 @@
       if (power > SHAKE_POWER) {
         hits = hits.filter(t => now - t < 700);
         hits.push(now);
-        if (hits.length >= 3) { hits = []; show(); }
+        if (hits.length >= 2) { hits = []; show(); }
       }
     }
     last = { x: a.x, y: a.y, z: a.z };
