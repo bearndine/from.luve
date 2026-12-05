@@ -9,6 +9,7 @@
   const SHAKE_POWER = 25;                       // smaller = easier to trigger
   const SIZE = '75vmin';                        // image size
   const FLOWERS = 34;                           // how many flowers pop (0 = none)
+  const AUDIO_SKIP = 0.2;                       // sound comes this many seconds earlier (bigger = earlier)
   const SYNC = 0;                               // ms. Picture comes BEFORE sound: 200. Sound comes BEFORE picture: -200
   /* ===================== */
 
@@ -26,7 +27,7 @@
     if (!ctx || !buf || ctx.state !== 'running') return; // never play late
     try {
       const s = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + after / 1000);
+      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + after / 1000, AUDIO_SKIP);
     } catch (e) {}
   }
 
