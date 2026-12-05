@@ -11,6 +11,7 @@
   const FLOWERS = 34;                           // how many flowers pop (0 = none)
   const DURATION = 2100;                        // total animation time in ms
   const FLOWER_AT = 120;                        // when the flowers burst (ms)
+  const AUDIO_SKIP = 0.5;                       // seconds cut from the start of the sound, so the loud part hits sooner (0 = keep all)
   const SYNC = 0;                               // fine tune (ms). Picture comes BEFORE sound: use 150, 300. Sound comes first: use -150, -300
   /* ===================== */
 
@@ -48,10 +49,16 @@
     return Math.max(-1500, Math.min(1500, fine));
   }
 
+  function soundStart() {
+    const q = new URLSearchParams(location.search).get('skip'); // test on a phone: ?surprise&skip=0.3
+    const skip = q !== null && Number.isFinite(+q) ? +q : AUDIO_SKIP;
+    return Math.max(0, Math.min(lead + skip, buf.duration - .2));
+  }
+
   function playSound(after) {
     try {
       const s = ctx.createBufferSource(), g = ctx.createGain();
-      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + after / 1000, lead);
+      g.gain.value = VOLUME; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + after / 1000, soundStart());
     } catch (e) {}
   }
 
